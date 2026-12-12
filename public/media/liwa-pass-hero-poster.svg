@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Liwa desert golden-hour poster</title>
+  <desc id="desc">Abstract warm-golden dune landscape with a winding road leading toward the horizon.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8f623a"/>
+      <stop offset="0.48" stop-color="#c98f52"/>
+      <stop offset="1" stop-color="#e6b66f"/>
+    </linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#e2ad68"/>
+      <stop offset="0.5" stop-color="#b8753e"/>
+      <stop offset="1" stop-color="#6b3e27"/>
+    </linearGradient>
+    <linearGradient id="ridge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0c37b"/>
+      <stop offset="0.45" stop-color="#c47c42"/>
+      <stop offset="1" stop-color="#7c4729"/>
+    </linearGradient>
+    <linearGradient id="road" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#5a4433"/>
+      <stop offset="1" stop-color="#1f211c"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="75%" cy="30%" r="38%">
+      <stop offset="0" stop-color="#ffe6a9" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ffe6a9" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soften"><feGaussianBlur stdDeviation="12"/></filter>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <rect width="1600" height="900" fill="url(#sun)"/>
+  <path d="M0 472 C210 430 338 440 512 468 C704 498 812 472 1006 438 C1202 404 1394 430 1600 470 L1600 900 L0 900 Z" fill="#d19451" opacity=".75"/>
+  <path d="M0 550 C193 466 374 470 554 553 C734 635 828 592 988 500 C1153 405 1379 446 1600 545 L1600 900 L0 900 Z" fill="url(#ridge)"/>
+  <path d="M0 650 C186 548 312 586 474 680 C624 767 788 761 962 624 C1130 493 1310 484 1600 600 L1600 900 L0 900 Z" fill="url(#sand)"/>
+  <path d="M0 744 C221 655 370 680 538 771 C690 853 850 836 1018 728 C1190 616 1375 612 1600 700 L1600 900 L0 900 Z" fill="#6a3c27" opacity=".86"/>
+  <path d="M0 686 C198 610 360 632 520 718 C704 816 834 792 1007 669 C1172 551 1374 566 1600 648" fill="none" stroke="#f2c67d" stroke-opacity=".48" stroke-width="5"/>
+  <path d="M0 756 C172 678 365 711 530 799 C693 885 855 845 1022 736 C1188 626 1380 624 1600 710" fill="none" stroke="#d99552" stroke-opacity=".42" stroke-width="4"/>
+  <path d="M812 900 C836 826 912 790 995 744 C1068 704 1110 669 1096 634 C1083 601 1025 580 1019 553 C1012 523 1066 497 1120 474 C1169 453 1202 429 1180 411 C1158 393 1105 387 1058 384 C1015 381 1000 374 1016 359 C1042 336 1103 324 1178 317 C1236 312 1280 306 1322 294" fill="none" stroke="#2b2922" stroke-opacity=".32" stroke-width="72" stroke-linecap="round"/>
+  <path d="M812 900 C836 826 912 790 995 744 C1068 704 1110 669 1096 634 C1083 601 1025 580 1019 553 C1012 523 1066 497 1120 474 C1169 453 1202 429 1180 411 C1158 393 1105 387 1058 384 C1015 381 1000 374 1016 359 C1042 336 1103 324 1178 317 C1236 312 1280 306 1322 294" fill="none" stroke="url(#road)" stroke-width="48" stroke-linecap="round"/>
+  <path d="M0 250 C280 204 493 238 672 315 C820 378 1000 352 1212 254 C1354 188 1481 182 1600 203" fill="none" stroke="#f8d894" stroke-opacity=".18" stroke-width="2" filter="url(#soften)"/>
+  <rect width="1600" height="900" fill="#1c211a" opacity=".12"/>
+</svg>
