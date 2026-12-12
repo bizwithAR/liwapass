@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowUpRight, CalendarDays, ChevronRight, Hand, Leaf, MapPin } from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChevronRight, Hand, Leaf, MapPin, Search, Sparkles } from "lucide-react";
 import { Page, ProducerCard } from "@/components/Page";
 import { Button } from "@/components/ui/Button";
 import { DemoBadge, SectionHeading } from "@/components/ui/bits";
@@ -8,252 +8,95 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { Icon } from "@/components/icons";
 import { useConfig } from "@/config/store";
-import type { SiteConfig } from "@/config/types";
 import { useScroll } from "@/components/Runtime";
 import { usePublishedProducers } from "@/lib/selectors";
-
-function CinematicHero({ home, site }: { home: SiteConfig["home"]; site: SiteConfig["site"] }) {
-  const sectionRef = useRef<HTMLElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [videoReady, setVideoReady] = useState(false);
-  const [query, setQuery] = useState("");
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const section = sectionRef.current;
-    const video = videoRef.current;
-    if (!section || !video) return;
-
-    let raf = 0;
-    let active = true;
-
-    const update = () => {
-      const rect = section.getBoundingClientRect();
-      const travel = Math.max(1, rect.height - window.innerHeight);
-      const progress = Math.max(0, Math.min(1, -rect.top / travel));
-      const phase = (start: number, end: number) => Math.max(0, Math.min(1, (progress - start) / (end - start)));
-      const meta = phase(0.02, 0.16) * (1 - phase(0.42, 0.68) * 0.8);
-      section.style.setProperty("--hero-progress", progress.toFixed(4));
-      section.style.setProperty("--hero-kicker", phase(0.03, 0.18).toFixed(4));
-      section.style.setProperty("--hero-line", phase(0.08, 0.32).toFixed(4));
-      section.style.setProperty("--hero-word", phase(0.16, 0.46).toFixed(4));
-      section.style.setProperty("--hero-description", phase(0.42, 0.62).toFixed(4));
-      section.style.setProperty("--hero-search", phase(0.58, 0.78).toFixed(4));
-      section.style.setProperty("--hero-meta", meta.toFixed(4));
-      section.style.setProperty("--hero-transition", phase(0.72, 0.98).toFixed(4));
-
-      if (video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0) {
-        const target = Math.min(Math.max(0, progress * video.duration), Math.max(0, video.duration - 0.04));
-        if (Math.abs(video.currentTime - target) > 0.035) video.currentTime = target;
-      }
-    };
-
-    const tick = () => {
-      update();
-      if (active) raf = requestAnimationFrame(tick);
-    };
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        active = Boolean(entry?.isIntersecting);
-        if (active && !raf) raf = requestAnimationFrame(tick);
-      },
-      { rootMargin: "100% 0px 100% 0px" },
-    );
-
-    const onResize = () => update();
-    observer.observe(section);
-    video.addEventListener("loadedmetadata", update);
-    window.addEventListener("resize", onResize, { passive: true });
-    raf = requestAnimationFrame(tick);
-
-    return () => {
-      active = false;
-      cancelAnimationFrame(raf);
-      observer.disconnect();
-      video.removeEventListener("loadedmetadata", update);
-      window.removeEventListener("resize", onResize);
-    };
-  }, []);
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    navigate(`/search?q=${encodeURIComponent(query.trim())}`);
-  }
-
-  return (
-    <section ref={sectionRef} className={`cinematic-hero ${videoReady ? "is-ready" : ""}`} aria-labelledby="cinematic-hero-title">
-      <div className="cinematic-hero__sticky">
-        <div className="cinematic-hero__poster" aria-hidden="true" />
-        <video
-          ref={videoRef}
-          className="cinematic-hero__video"
-          src="/media/liwa-pass-hero-generated.mp4"
-          poster="/media/liwa-pass-hero-poster.svg"
-          preload="auto"
-          muted
-          playsInline
-          aria-hidden="true"
-          onLoadedData={() => setVideoReady(true)}
-        />
-        <div className="cinematic-hero__scrim" aria-hidden="true" />
-        <div className="cinematic-hero__transition" aria-hidden="true">
-          <svg className="cinematic-hero__contours" viewBox="0 0 1600 900" preserveAspectRatio="none">
-            <path d="M-80 720 C210 520 420 570 610 720 C780 854 965 820 1135 650 C1290 494 1460 478 1680 620" />
-            <path d="M-100 790 C180 585 410 635 605 778 C780 906 970 872 1160 700 C1325 550 1480 542 1700 682" />
-            <path d="M-110 850 C190 662 388 706 575 836 C760 965 980 920 1194 748 C1364 612 1518 612 1710 740" />
-            <path d="M240 100 C470 210 620 204 790 110 C974 8 1170 28 1390 170" />
-          </svg>
-        </div>
-
-        <div className="cinematic-hero__frame">
-          <div className="cinematic-hero__copy">
-            <p className="cinematic-hero__eyebrow">{site.region || "LIWA, UAE"} <span aria-hidden="true">/</span> A LIVING LANDSCAPE</p>
-            <h1 id="cinematic-hero-title" className="cinematic-hero__title">
-              <span className="cinematic-hero__title-line">BEYOND THE</span>
-              <span className="cinematic-hero__title-word">KNOWN<span aria-hidden="true">.</span></span>
-            </h1>
-            <p className="cinematic-hero__description">{home.hero.text}</p>
-            <form className="cinematic-hero__search" onSubmit={submit} role="search">
-              <label className="sr-only" htmlFor="cinematic-hero-search">{home.hero.searchPlaceholder}</label>
-              <input
-                id="cinematic-hero-search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={home.hero.searchPlaceholder}
-                className="field pill-input"
-              />
-              <Button type="submit" pill className="cinematic-hero__search-button">Explore</Button>
-            </form>
-          </div>
-
-          <div className="cinematic-hero__meta" aria-hidden="true">
-            <span>{home.featured.label || "LIWA PASS"}</span>
-            <span className="cinematic-hero__meta-rule" />
-            <span>SCROLL TO EXPLORE</span>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function HeroIntroduction() {
-  return (
-    <section className="hero-introduction" aria-labelledby="hero-introduction-title">
-      <div className="hero-introduction__contours" aria-hidden="true">
-        <svg viewBox="0 0 1600 520" preserveAspectRatio="none">
-          <path d="M-80 370 C210 170 420 220 610 370 C780 504 965 470 1135 300 C1290 144 1460 128 1680 270" />
-          <path d="M-100 440 C180 235 410 285 605 428 C780 556 970 522 1160 350 C1325 200 1480 192 1700 332" />
-          <path d="M-110 500 C190 312 388 356 575 486 C760 615 980 570 1194 398 C1364 262 1518 262 1710 390" />
-        </svg>
-      </div>
-      <div className="hero-introduction__inner">
-        <Reveal className="hero-introduction__content">
-          <p className="hero-introduction__eyebrow">WELCOME TO AL DHAFRA</p>
-          <h2 id="hero-introduction-title">A different side of the UAE.</h2>
-          <p className="hero-introduction__text">
-            Liwa Pass helps you discover destinations, experiences, local places and quests across Al Dhafra—connecting the open landscape with the people and stories that make it worth exploring.
-          </p>
-          <Link to="/experiences" className="hero-introduction__link">
-            Start exploring <span aria-hidden="true">→</span>
-          </Link>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-function DestinationCard({ producer, variant }: { producer: SiteConfig["producers"][number]; variant: "featured" | "secondary" | "wide" }) {
-  return (
-    <Link to={`/producers/${producer.slug}`} className={`destination-card destination-card--${variant} group`}>
-      <SafeImage src={producer.image} alt={producer.name} tone={producer.tone} quiet className="destination-card__image" />
-      <div className="destination-card__shade" aria-hidden="true" />
-      <div className="destination-card__content">
-        <DemoBadge className="destination-card__badge" />
-        <div className="destination-card__bottom">
-          <div>
-            <p className="destination-card__location"><MapPin className="h-3.5 w-3.5" /> {producer.location}</p>
-            <h3>{producer.name}</h3>
-            <p className="destination-card__description">{producer.description}</p>
-          </div>
-          <span className="destination-card__arrow" aria-hidden="true"><ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" /></span>
-        </div>
-      </div>
-    </Link>
-  );
-}
-
-function DestinationsShowcase({ producers }: { producers: SiteConfig["producers"] }) {
-  const destinations = producers.slice(0, 4);
-  if (destinations.length === 0) return null;
-  const [featured, secondaryOne, secondaryTwo, wide] = destinations;
-
-  return (
-    <section className="destinations-showcase" aria-labelledby="destinations-title">
-      <div className="destinations-showcase__inner">
-        <Reveal className="destinations-showcase__heading">
-          <p className="destinations-showcase__eyebrow">FIND YOUR NEXT DISCOVERY</p>
-          <h2 id="destinations-title">Places worth getting lost in.</h2>
-        </Reveal>
-        <Reveal className="destinations-grid">
-          <DestinationCard producer={featured} variant="featured" />
-          {secondaryOne ? <DestinationCard producer={secondaryOne} variant="secondary" /> : null}
-          {secondaryTwo ? <DestinationCard producer={secondaryTwo} variant="secondary" /> : null}
-          {wide ? <DestinationCard producer={wide} variant="wide" /> : null}
-        </Reveal>
-      </div>
-    </section>
-  );
-}
-
-function MapTeaser({ producers }: { producers: SiteConfig["producers"] }) {
-  const located = producers.filter((producer) => producer.lat != null && producer.lng != null);
-  const src = useMemo(() => {
-    if (!located.length) return "";
-    const lats = located.map((producer) => producer.lat as number);
-    const lngs = located.map((producer) => producer.lng as number);
-    const pad = 0.15;
-    return `https://www.openstreetmap.org/export/embed.html?bbox=${Math.min(...lngs) - pad},${Math.min(...lats) - pad},${Math.max(...lngs) + pad},${Math.max(...lats) + pad}&layer=mapnik`;
-  }, [located]);
-
-  return (
-    <section className="map-teaser" aria-labelledby="map-teaser-title">
-      <div className="map-teaser__inner">
-        <Reveal className="map-teaser__copy">
-          <p className="map-teaser__eyebrow">FOLLOW THE LANDSCAPE</p>
-          <h2 id="map-teaser-title">Find your way through Al Dhafra.</h2>
-          <p>See where the places, makers and experiences sit across the region, then choose your next stop.</p>
-          <Link to="/map" className="map-teaser__link">Open the exploration map <ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" /></Link>
-        </Reveal>
-        <Reveal className="map-teaser__visual">
-          {src ? <iframe title="Liwa Pass map preview" src={src} loading="lazy" tabIndex={-1} aria-hidden="true" /> : <div className="map-teaser__empty">Map locations will appear here as they are added.</div>}
-          <Link to="/map" className="map-teaser__overlay" aria-label="Open the Liwa Pass exploration map">
-            <span><MapPin className="h-4 w-4" /> Explore the map</span>
-          </Link>
-        </Reveal>
-      </div>
-    </section>
-  );
-}
 
 export default function Home() {
   const config = useConfig();
   const { home, site, categories, experiences } = config;
   const producers = usePublishedProducers();
+  const navigate = useNavigate();
   const { scrollTo } = useScroll();
+  const [q, setQ] = useState("");
 
   const max = parseInt(home.producers.maxItems || "0", 10);
   const shown = useMemo(() => (max > 0 ? producers.slice(0, max) : producers), [producers, max]);
   const chips = categories.filter((c) => c.showOnHome);
   const xp = experiences.filter((e) => e.published);
 
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    navigate(`/search?q=${encodeURIComponent(q.trim())}`);
+  }
+
   return (
     <Page>
-      <CinematicHero home={home} site={site} />
-      <HeroIntroduction />
-      <DestinationsShowcase producers={producers} />
-      <MapTeaser producers={producers} />
+      <section id="top" className="mx-auto max-w-7xl px-5 pb-12 pt-8 sm:px-8 sm:pt-14 lg:px-10 lg:pb-20 lg:pt-16">
+        <div className="grid items-end gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16">
+          <div className="max-w-2xl">
+            {home.hero.badge ? (
+              <div className="hero-rise mb-6 inline-flex items-center gap-2 rounded-full border border-accent/40 bg-secondary px-3 py-1.5 text-xs font-bold text-primary" style={{ ["--i" as string]: 0 }}>
+                <Sparkles className="h-3.5 w-3.5 text-accent" fill="currentColor" />
+                {home.hero.badge}
+              </div>
+            ) : null}
+            <h1 className="display hero-rise max-w-xl text-[2.9rem] sm:text-6xl lg:text-7xl" style={{ ["--i" as string]: 1 }}>
+              {home.hero.titleStart} <span className="accent-serif">{home.hero.titleAccent}</span>
+            </h1>
+            <p className="hero-rise mt-6 max-w-lg text-lg leading-8 text-muted-foreground sm:text-xl" style={{ ["--i" as string]: 2 }}>
+              {home.hero.text}
+            </p>
+            <form className="hero-rise relative mt-8 max-w-xl" onSubmit={submit} role="search" style={{ ["--i" as string]: 3 }}>
+              <Search className="pointer-events-none absolute start-4 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={home.hero.searchPlaceholder}
+                aria-label={home.hero.searchPlaceholder}
+                className="field pill-input h-14 ps-12 pe-16 shadow-[var(--shadow-card)]"
+              />
+              <Button type="submit" size="icon" pill className="absolute end-1.5 top-1.5" aria-label="Search" style={{ minHeight: "2.75rem" }}>
+                <ChevronRight className="rtl:rotate-180" />
+              </Button>
+            </form>
+            {site.region ? (
+              <div className="hero-rise mt-4 flex items-center gap-2 text-xs text-muted-foreground" style={{ ["--i" as string]: 4 }}>
+                <MapPin className="h-3.5 w-3.5 text-accent" />
+                <span>{site.region}</span>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="hero-rise relative min-h-[360px] overflow-hidden rounded-[var(--radius-hero)] bg-primary p-6 text-primary-foreground shadow-[var(--shadow-modal)] sm:min-h-[430px] sm:p-8" style={{ ["--i" as string]: 2 }}>
+            <SafeImage quiet
+              src={home.featured.image || home.hero.image}
+              alt=""
+              loading="eager"
+              fetchPriority="high"
+              className="absolute inset-0 h-full w-full object-cover opacity-65 mix-blend-luminosity"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/40 to-transparent" />
+            <div className="relative flex h-full min-h-[310px] flex-col justify-between sm:min-h-[365px]">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full border border-white/25 bg-black/20 px-3 py-1 text-[0.7rem] font-bold text-white backdrop-blur-sm">{home.featured.label}</span>
+                <span className="metal-surface flex h-10 w-10 items-center justify-center rounded-full">
+                  <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />
+                </span>
+              </div>
+              <div>
+                {home.featured.counter ? <p className="mb-3 text-xs font-bold text-accent">{home.featured.counter}</p> : null}
+                <h2 className="max-w-sm text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">{home.featured.title}</h2>
+                <p className="mt-3 max-w-sm text-sm leading-6 text-primary-foreground/80">{home.featured.text}</p>
+                {home.featured.ctaLabel ? (
+                  <Button to={home.featured.ctaLink || "/"} pill className="mt-6">
+                    {home.featured.ctaLabel} <ChevronRight className="rtl:rotate-180" />
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {home.sections.categories && chips.length > 0 ? (
         <section className="border-y border-border/80 bg-card/50" aria-labelledby="cat-h">
