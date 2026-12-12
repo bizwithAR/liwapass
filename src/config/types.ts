@@ -140,8 +140,11 @@ export type SiteConfig = {
   language: { rtlToggle: boolean };
   navigation: NavItem[];
   home: {
-    sections: { categories: boolean; producers: boolean; experiences: boolean; seasonal: boolean };
+    sections: { intro: boolean; destinations: boolean; mapTeaser: boolean; categories: boolean; producers: boolean; experiences: boolean; seasonal: boolean };
     hero: Record<string, string>;
+    intro: Record<string, string>;
+    destinations: Record<string, string>;
+    mapTeaser: Record<string, string>;
     featured: Record<string, string>;
     categoriesStrip: Record<string, string>;
     producers: Record<string, string> & { maxItems: string };

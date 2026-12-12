@@ -63,14 +63,41 @@ export const DEFAULT_CONFIG: SiteConfig = {
   ],
 
   home: {
-    sections: { categories: true, producers: true, experiences: true, seasonal: true },
+    sections: { intro: true, destinations: true, mapTeaser: true, categories: true, producers: true, experiences: true, seasonal: true },
     hero: {
       badge: "A slower way to discover",
       titleStart: "Discover",
       titleAccent: "Al Dhafra.",
+      kicker: "A LIVING LANDSCAPE",
+      line: "BEYOND THE",
+      word: "KNOWN.",
       text: "Meet the people, places and stories behind the region.",
       searchPlaceholder: "Search producers, products or experiences",
+      searchButton: "Explore",
+      metaLeft: "LIWA PASS",
+      metaRight: "SCROLL TO EXPLORE",
+      videoUrl: "/media/liwa-pass-hero-generated.mp4",
+      posterImage: "/media/liwa-pass-hero-poster.svg",
       image: IMG.hero,
+    },
+    intro: {
+      eyebrow: "WELCOME TO AL DHAFRA",
+      title: "A different side of the UAE.",
+      text: "Liwa Pass helps you discover destinations, experiences, local places and quests across Al Dhafra—connecting the open landscape with the people and stories that make it worth exploring.",
+      linkLabel: "Start exploring",
+      linkPath: "/experiences",
+    },
+    destinations: {
+      eyebrow: "FIND YOUR NEXT DISCOVERY",
+      title: "Places worth getting lost in.",
+    },
+    mapTeaser: {
+      eyebrow: "FOLLOW THE LANDSCAPE",
+      title: "Find your way through Al Dhafra.",
+      text: "See where the places, makers and experiences sit across the region, then choose your next stop.",
+      linkLabel: "Open the exploration map",
+      overlayLabel: "Explore the map",
+      emptyText: "Map locations will appear here as they are added.",
     },
     featured: {
       label: "Featured experience",
