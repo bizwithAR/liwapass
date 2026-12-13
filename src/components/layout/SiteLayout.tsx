@@ -133,22 +133,24 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
-  const { site } = useConfig();
+  const { site, navigation } = useConfig();
+  const links = navigation.filter((item) => item.enabled);
   return (
-    <footer className="border-t border-border/80 px-5 py-8 sm:px-8 lg:px-10">
-      <div className="mx-auto flex max-w-7xl flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-        <span>
-          {site.name}
-          {site.footerLeft ? ` — ${site.footerLeft}` : ""}
-        </span>
-        <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          {site.footerRight}
-          {site.showAdminLink ? (
-            <Link to="/admin" className="font-bold text-primary underline underline-offset-4">
-              Admin
-            </Link>
-          ) : null}
-        </span>
+    <footer className="site-footer">
+      <div className="site-footer__inner">
+        <div className="site-footer__brand">
+          <Logo />
+          {site.footerLeft ? <p>{site.footerLeft}</p> : null}
+        </div>
+        <nav className="site-footer__links" aria-label="Footer navigation">
+          {links.map((item) => <Link key={item.id} to={item.path}>{item.label}</Link>)}
+        </nav>
+        <div className="site-footer__meta">
+          {site.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : null}
+          <span>© {new Date().getFullYear()} {site.name}</span>
+          {site.footerRight ? <span>{site.footerRight}</span> : null}
+          {site.showAdminLink ? <Link to="/admin">Admin</Link> : null}
+        </div>
       </div>
     </footer>
   );

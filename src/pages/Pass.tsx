@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ChevronRight, Gift, History, Lock, Ticket } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowUpRight, Check, ChevronRight, Compass, Gift, History, Lock, MapPinned, QrCode, ScanLine, Ticket } from "lucide-react";
 import { Page } from "@/components/Page";
 import { Badge } from "@/components/ui/bits";
 import { Button } from "@/components/ui/Button";
@@ -12,77 +12,91 @@ export default function Pass() {
   const copy = config.pages["pass"]!;
   const [checkIns, setCheckIns] = useState<CheckIn[]>([]);
   useEffect(() => setCheckIns(readCheckIns()), []);
+
   const total = pointsTotal(checkIns, config);
-  const rewards = [...config.rewards].sort((a, b) => a.points - b.points);
-  const next = rewards.find((r) => r.points > total);
+  const rewards = useMemo(() => [...config.rewards].sort((a, b) => a.points - b.points), [config.rewards]);
+  const nextReward = rewards.find((reward) => reward.points > total);
+  const discoveries = useMemo(() => config.producers.filter((producer) => producer.published), [config.producers]);
+  const completedByProducer = useMemo(() => {
+    const records = new Map<string, CheckIn>();
+    checkIns.forEach((checkIn) => {
+      if (!records.has(checkIn.producerId)) records.set(checkIn.producerId, checkIn);
+    });
+    return records;
+  }, [checkIns]);
+  const currentIndex = discoveries.findIndex((producer) => !completedByProducer.has(producer.id));
+  const rewardProgress = nextReward ? Math.min(100, Math.round((total / nextReward.points) * 100)) : 100;
 
   return (
     <Page title="My Pass">
-      <section className="mx-auto max-w-3xl px-5 pb-16 pt-6 sm:px-8 sm:pt-10 lg:pb-24">
-        <Badge><Ticket className="h-3 w-3" /> {copy["badge"]}</Badge>
-        <h1 className="mt-5 text-4xl font-semibold tracking-[-0.04em] text-primary sm:text-5xl">{copy["title"]}</h1>
-        <p className="mt-4 max-w-xl text-base leading-7 text-muted-foreground">{copy["text"]}</p>
+      <section className="pass-page">
+        <div className="pass-page__inner">
+          <header className="pass-header">
+            <Badge><Ticket className="h-3 w-3" /> {copy["badge"]}</Badge>
+            <p className="pass-header__edition">PERSONAL EXPLORATION PASSPORT</p>
+            <h1>{copy["title"]}</h1>
+            <p>{copy["text"]}</p>
+          </header>
 
-        <div className="metal-surface metal-surface--always mt-9 rounded-[var(--radius-hero)] p-6 sm:p-8" style={{ ["--metal-speed" as string]: "14s" }}>
-          <p className="text-xs font-bold opacity-70">Liwa Points</p>
-          <p className="mt-2 text-6xl font-semibold tracking-[-0.06em] sm:text-7xl">{total}</p>
-          <p className="mt-4 text-sm font-semibold opacity-80">
-            {next ? `${next.points - total} points to “${next.title}”` : rewards.length ? "You have unlocked every reward." : `${checkIns.length} check-ins so far`}
-          </p>
-        </div>
-
-        {rewards.length ? (
-          <div className="mt-10">
-            <h2 className="flex items-center gap-2 text-xl font-semibold text-primary"><Gift className="h-5 w-5 text-accent" /> Rewards</h2>
-            <ul className="mt-4 grid gap-3">
-              {rewards.map((r) => {
-                const unlocked = total >= r.points;
-                const pct = Math.min(100, Math.round((total / r.points) * 100));
-                return (
-                  <li key={r.id} className="card-surface p-4 sm:p-5">
-                    <div className="flex items-start justify-between gap-4">
-                      <div>
-                        <p className="font-semibold text-primary">{r.title}</p>
-                        <p className="mt-1 text-sm leading-6 text-muted-foreground">{r.description}</p>
-                      </div>
-                      <span className={unlocked ? "badge badge--success" : "badge badge--outline"}>{unlocked ? "Unlocked" : <><Lock className="h-3 w-3" /> {r.points}</>}</span>
-                    </div>
-                    <div className="mt-4 h-2 overflow-hidden rounded-full bg-secondary" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${r.title} progress`}>
-                      <div className="h-full rounded-full bg-accent transition-all duration-700" style={{ width: `${pct}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ) : null}
-
-        <div className="mt-10">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold text-primary">Recent check-ins</h2>
-            <Button to="/check-ins" variant="ghost" size="sm">All history <ChevronRight className="rtl:rotate-180" /></Button>
-          </div>
-          {checkIns.length ? (
-            <ul className="card-surface mt-4 divide-y divide-border px-4">
-              {checkIns.slice(0, 4).map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-4 py-4">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-primary">{c.producerName}</p>
-                    <p className="text-xs text-muted-foreground">{formatDate(c.checkedInAt)}</p>
-                  </div>
-                  <span className="font-semibold text-success">+{c.points}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="card-surface mt-4 flex flex-col items-center gap-4 px-6 py-10 text-center">
-              <History className="h-6 w-6 text-accent" />
-              <p className="text-sm text-muted-foreground">No check-ins yet. Scan a producer's code to start collecting points.</p>
-              <Button to="/scan">Open scanner</Button>
+          <section className="pass-overview" aria-labelledby="pass-overview-title">
+            <div className="pass-overview__top">
+              <div><p className="pass-kicker">LIWA PASS / CURRENT EDITION</p><h2 id="pass-overview-title">Your journey, collected.</h2></div>
+              <span className="pass-overview__seal"><Compass /></span>
             </div>
-          )}
+            <div className="pass-overview__balance"><span>Liwa Points</span><strong>{total}</strong><small>{nextReward ? `${nextReward.points - total} points to ${nextReward.title}` : "Every reward milestone reached"}</small></div>
+            <div className="pass-overview__meter" role="progressbar" aria-valuenow={rewardProgress} aria-valuemin={0} aria-valuemax={100} aria-label="Progress towards next reward"><span style={{ width: `${rewardProgress}%` }} /></div>
+            <div className="pass-overview__stats"><span><b>{checkIns.length}</b> check-ins</span><span><b>{discoveries.filter((producer) => completedByProducer.has(producer.id)).length}</b> discoveries</span><span><b>{nextReward ? nextReward.points : "—"}</b> next milestone</span></div>
+            <p className="pass-overview__note">{copy["note"] || "Your points and check-ins are stored locally on this device."}</p>
+          </section>
+
+          <section className="pass-actions" aria-label="Pass actions">
+            <Button to="/scan" size="lg"><ScanLine /> Scan a location <ArrowUpRight /></Button>
+            <Button to="/map" size="lg" variant="outline"><MapPinned /> Explore Al Dhafra <ArrowUpRight /></Button>
+          </section>
+
+          <section className="pass-roadmap" aria-labelledby="roadmap-title">
+            <div className="pass-section-heading"><div><p className="pass-kicker">THE EXPEDITION LOG</p><h2 id="roadmap-title">Available discoveries.</h2></div><span className="pass-section-heading__count">{discoveries.length} destinations</span></div>
+            <p className="pass-roadmap__intro">Your directory milestones are shown as available discoveries, not a prescribed geographical route. Check in to turn a future stop into part of your personal record.</p>
+            {discoveries.length ? (
+              <div className="pass-roadmap__list">
+                {discoveries.map((producer, index) => {
+                  const record = completedByProducer.get(producer.id);
+                  const status = record ? "complete" : index === currentIndex ? "current" : "upcoming";
+                  const hostedExperience = producer.experiences[0];
+                  return (
+                    <article key={producer.id} className={`pass-milestone pass-milestone--${status}`}>
+                      <div className="pass-milestone__marker" aria-label={status === "complete" ? "Completed" : status === "current" ? "Current discovery" : "Upcoming discovery"}>{record ? <Check /> : <span>{String(index + 1).padStart(2, "0")}</span>}</div>
+                      <div className="pass-milestone__body">
+                        <div className="pass-milestone__meta"><span>{status === "complete" ? "COLLECTED" : status === "current" ? "NEXT DISCOVERY" : "AVAILABLE"}</span><span>{producer.location}</span></div>
+                        <h3>{producer.name}</h3>
+                        <p>{hostedExperience?.title || producer.description}</p>
+                        {record ? <div className="pass-milestone__record"><span>{formatDate(record.checkedInAt)}</span><b>+{record.points} points</b></div> : <Button to={`/producers/${producer.slug}`} variant="ghost" size="sm">View destination <ChevronRight className="rtl:rotate-180" /></Button>}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : <div className="card-surface pass-empty">No destinations are available yet.</div>}
+          </section>
+
+          {rewards.length ? (
+            <section className="pass-rewards" aria-labelledby="rewards-title">
+              <div className="pass-section-heading"><div><p className="pass-kicker">COLLECTIBLE MILESTONES</p><h2 id="rewards-title">Rewards along the way.</h2></div><Gift className="pass-section-heading__icon" /></div>
+              <ul className="pass-reward-list">
+                {rewards.map((reward) => {
+                  const unlocked = total >= reward.points;
+                  const pct = Math.min(100, Math.round((total / reward.points) * 100));
+                  return <li key={reward.id} className={`pass-reward pass-reward--${unlocked ? "unlocked" : "locked"}`}><div className="pass-reward__top"><div><p>{reward.title}</p><span>{reward.description}</span></div><span className="badge badge--outline">{unlocked ? <><Check className="h-3 w-3" /> Unlocked</> : <><Lock className="h-3 w-3" /> {reward.points} pts</>}</span></div><div className="pass-reward__bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${reward.title} progress`}><span style={{ width: `${pct}%` }} /></div><small>{unlocked ? "Collected milestone" : `${Math.max(0, reward.points - total)} points remaining`}</small></li>;
+                })}
+              </ul>
+            </section>
+          ) : null}
+
+          <section className="pass-log" aria-labelledby="log-title">
+            <div className="pass-section-heading"><div><p className="pass-kicker">PERSONAL RECORD</p><h2 id="log-title">Expedition log.</h2></div><Button to="/check-ins" variant="ghost" size="sm">All history <ChevronRight className="rtl:rotate-180" /></Button></div>
+            {checkIns.length ? <ol className="pass-log__list">{checkIns.map((checkIn) => <li key={checkIn.id}><span className="pass-log__stamp"><QrCode /></span><div><strong>{checkIn.producerName}</strong><span><MapPinned /> {checkIn.location}</span><small>{formatDate(checkIn.checkedInAt)}</small></div><b>+{checkIn.points}</b></li>)}</ol> : <div className="card-surface pass-empty"><History className="h-6 w-6 text-accent" /><p>No check-ins yet. Scan a producer&apos;s code to start collecting points.</p><Button to="/scan">Open scanner</Button></div>}
+          </section>
         </div>
-        {copy["note"] ? <p className="mt-8 text-xs leading-5 text-muted-foreground">{copy["note"]}</p> : null}
       </section>
     </Page>
   );

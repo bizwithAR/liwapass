@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowUpRight, CalendarDays, ChevronRight, Hand, Leaf, MapPin } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Compass, Leaf, MapPin, QrCode, Ticket } from "lucide-react";
 import { Page, ProducerCard } from "@/components/Page";
 import { Button } from "@/components/ui/Button";
 import { DemoBadge, SectionHeading } from "@/components/ui/bits";
@@ -9,8 +9,8 @@ import { SafeImage } from "@/components/ui/SafeImage";
 import { Icon } from "@/components/icons";
 import { useConfig } from "@/config/store";
 import type { SiteConfig } from "@/config/types";
-import { useScroll } from "@/components/Runtime";
 import { usePublishedProducers } from "@/lib/selectors";
+import { pointsTotal, readCheckIns } from "@/lib/checkins";
 
 function CinematicHero({ home, site }: { home: SiteConfig["home"]; site: SiteConfig["site"] }) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -237,16 +237,87 @@ function MapTeaser({ producers }: { producers: SiteConfig["producers"] }) {
   );
 }
 
+function StageFourJourney({ config, experiences, categories, producers }: { config: SiteConfig; experiences: SiteConfig["experiences"]; categories: SiteConfig["categories"]; producers: SiteConfig["producers"] }) {
+  const published = experiences.filter((experience) => experience.published);
+  const hosted = producers.flatMap((producer) => producer.experiences.map((experience) => ({ ...experience, producer })));
+  const heritage = categories.find((category) => category.id === "heritage") || categories.find((category) => category.slug === "heritage");
+  const heritageHost = producers.find((producer) => producer.typeKey === "experiences") || producers.find((producer) => producer.experiences.length > 0);
+  const quests = categories.filter((category) => category.showOnHome && category.id !== heritage?.id).slice(0, 3);
+  const [checkIns] = useState(readCheckIns);
+  const total = pointsTotal(checkIns, config);
+  const nextReward = [...config.rewards].sort((a, b) => a.points - b.points).find((reward) => reward.points > total);
+
+  return (
+    <>
+      <section className="stage4-experiences" aria-labelledby="stage4-experiences-title">
+        <div className="stage4-experiences__inner">
+          <Reveal className="stage4-heading">
+            <p className="stage4-eyebrow">MORE THAN A DESTINATION</p>
+            <h2 id="stage4-experiences-title">Don&apos;t just visit. <em>Experience it.</em></h2>
+            <p>Choose a slower way into the region through the experiences already gathered by Liwa Pass.</p>
+          </Reveal>
+
+          <div className="stage4-experience-layout">
+            {published[0] ? (
+              <Reveal className="stage4-experience-feature">
+                <Link to="/experiences" className="stage4-image-card">
+                  <SafeImage quiet src={published[0].image} alt={published[0].title} className="stage4-image-card__image" />
+                  <span className="stage4-image-card__shade" aria-hidden="true" />
+                  <span className="stage4-image-card__content"><span className="stage4-card-icon"><Icon name={published[0].icon} className="h-5 w-5" /></span><span className="stage4-card-kicker">FEATURED EXPERIENCE</span><strong>{published[0].title}</strong><span>{published[0].detail}</span></span>
+                  <span className="stage4-card-arrow" aria-hidden="true"><ArrowUpRight /></span>
+                </Link>
+              </Reveal>
+            ) : null}
+
+            <div className="stage4-experience-support">
+              {published.slice(1, 3).map((experience) => (
+                <Reveal key={experience.id} className="stage4-support-card">
+                  <Link to="/experiences" className="stage4-support-card__link"><SafeImage quiet src={experience.image} alt={experience.title} className="stage4-support-card__image" /><span className="stage4-support-card__shade" aria-hidden="true" /><span className="stage4-support-card__content"><span className="stage4-card-kicker">EXPERIENCE</span><strong>{experience.title}</strong><span>{experience.detail}</span></span></Link>
+                </Reveal>
+              ))}
+              {hosted[0] ? (
+                <Reveal className="stage4-hosted-note">
+                  <p className="stage4-card-kicker">HOSTED LOCALLY</p>
+                  <Link to={`/producers/${hosted[0].producer.slug}`}><strong>{hosted[0].title}</strong><span>{hosted[0].producer.name} · {hosted[0].producer.location}</span><ArrowUpRight /></Link>
+                </Reveal>
+              ) : null}
+            </div>
+          </div>
+
+          <Reveal className="stage4-quests">
+            <div className="stage4-quests__intro"><p className="stage4-eyebrow">QUESTS TO FOLLOW</p><h3>Let the landscape lead you.</h3><p>Follow a category into its existing places, stories and local paths.</p></div>
+            <div className="stage4-quest-list">{quests.map((quest, index) => <Link key={quest.id} to={`/categories/${quest.slug}`} className="stage4-quest"><span>0{index + 1}</span><Icon name={quest.icon} className="h-5 w-5" /><span><strong>{quest.name}</strong><small>{quest.trailNote}</small></span><ArrowUpRight /></Link>)}</div>
+          </Reveal>
+        </div>
+      </section>
+
+      {heritage ? (
+        <section className="stage4-heritage" aria-labelledby="stage4-heritage-title">
+          <div className="stage4-heritage__inner">
+            <Reveal className="stage4-heritage__visual">{heritageHost ? <SafeImage quiet src={heritageHost.image} alt={heritageHost.name} className="stage4-heritage__image" /> : null}<span className="stage4-heritage__stamp"><Compass /> {heritageHost?.location || heritage.name}</span></Reveal>
+            <Reveal className="stage4-heritage__copy"><p className="stage4-eyebrow">ROOTED IN HERITAGE</p><h2 id="stage4-heritage-title">A land with <em>stories to tell.</em></h2><p>{heritage.description}</p>{heritageHost ? <p className="stage4-heritage__host">{heritageHost.story}</p> : null}<Link to={`/categories/${heritage.slug}`} className="stage4-text-link">Explore heritage <ArrowUpRight /></Link></Reveal>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="stage4-pass" aria-labelledby="stage4-pass-title">
+        <div className="stage4-pass__inner">
+          <Reveal className="stage4-pass__copy"><p className="stage4-eyebrow">MY LIWA PASS</p><h2 id="stage4-pass-title">Every discovery becomes part of <em>your journey.</em></h2><p>Discover a destination or experience. Visit the location. Scan its available QR code. Collect your progress and view your discoveries in My Pass.</p><Link to="/pass" className="stage4-pass__cta"><Ticket /> Open My Pass <ArrowUpRight /></Link></Reveal>
+          <Reveal className="stage4-pass__visual"><div className="stage4-pass-card"><div className="stage4-pass-card__top"><span><Ticket /> LIWA PASS</span><span>YOUR JOURNEY</span></div><div className="stage4-pass-card__points"><strong>{total}</strong><span>Liwa Points</span></div><div className="stage4-pass-card__progress"><span style={{ width: `${nextReward ? Math.min(100, Math.round((total / nextReward.points) * 100)) : 100}%` }} /></div><div className="stage4-pass-card__bottom"><span>{checkIns.length} discoveries recorded</span>{nextReward ? <span>{nextReward.points - total} to next reward</span> : <span>Journey in progress</span>}</div></div><div className="stage4-pass-steps"><span><b>01</b> Discover</span><span><b>02</b> Visit</span><span><b>03</b> Scan <QrCode /></span><span><b>04</b> Collect</span></div></Reveal>
+        </div>
+      </section>
+    </>
+  );
+}
+
 export default function Home() {
   const config = useConfig();
   const { home, site, categories, experiences } = config;
   const producers = usePublishedProducers();
-  const { scrollTo } = useScroll();
 
   const max = parseInt(home.producers.maxItems || "0", 10);
   const shown = useMemo(() => (max > 0 ? producers.slice(0, max) : producers), [producers, max]);
   const chips = categories.filter((c) => c.showOnHome);
-  const xp = experiences.filter((e) => e.published);
 
   return (
     <Page>
@@ -254,6 +325,7 @@ export default function Home() {
       <HeroIntroduction />
       <DestinationsShowcase producers={producers} />
       <MapTeaser producers={producers} />
+      <StageFourJourney config={config} experiences={experiences} categories={categories} producers={producers} />
 
       {home.sections.categories && chips.length > 0 ? (
         <section className="border-y border-border/80 bg-card/50" aria-labelledby="cat-h">
@@ -299,75 +371,6 @@ export default function Home() {
         </section>
       ) : null}
 
-      {home.sections.experiences && xp.length > 0 ? (
-        <section id="experiences" className="bg-secondary/60" aria-labelledby="exp-h">
-          <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-24">
-            <Reveal className="flex items-end justify-between gap-6">
-              <SectionHeading eyebrow={home.experiences.eyebrow} title={home.experiences.title} />
-              {home.sections.seasonal && home.experiences.linkLabel ? (
-                <Button variant="ghost" className="hidden sm:inline-flex" onClick={() => scrollTo("#seasonal")}>
-                  {home.experiences.linkLabel} <ChevronRight className="rtl:rotate-180" />
-                </Button>
-              ) : null}
-            </Reveal>
-            <Reveal className="mt-8 grid gap-5 lg:grid-cols-2">
-              {xp.map((x) => (
-                <Link key={x.id} to="/experiences" className="group relative block min-h-[280px] overflow-hidden rounded-[var(--radius-4)] bg-primary text-primary-foreground no-underline shadow-[var(--shadow-card)]">
-                  <SafeImage quiet src={x.image} className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-105" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/45 to-transparent" />
-                  <div className="relative flex min-h-[280px] flex-col justify-end p-6 sm:p-8">
-                    <span className="metal-surface mb-10 flex h-11 w-11 items-center justify-center rounded-full">
-                      <Icon name={x.icon} className="h-5 w-5" />
-                    </span>
-                    <div className="flex items-end justify-between gap-4">
-                      <div>
-                        <DemoBadge className="mb-3 !bg-white/15 !text-white backdrop-blur-sm" />
-                        <h3 className="text-2xl font-semibold tracking-[-0.03em]">{x.title}</h3>
-                        <p className="mt-2 max-w-md text-sm leading-6 text-primary-foreground/80">{x.detail}</p>
-                      </div>
-                      <span className="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/30 transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground">
-                        <ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" />
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </Reveal>
-          </div>
-        </section>
-      ) : null}
-
-      {home.sections.seasonal ? (
-        <section id="seasonal" className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-24" aria-labelledby="season-h">
-          <Reveal className="overflow-hidden rounded-[var(--radius-hero)] border border-accent/30 bg-highlight p-6 text-highlight-foreground sm:p-10 lg:p-12">
-            <div className="grid items-center gap-10 lg:grid-cols-[0.8fr_1.2fr]">
-              <div className="relative min-h-[220px] overflow-hidden rounded-[var(--radius-5)] bg-primary">
-                <SafeImage quiet src={home.seasonal.image} className="absolute inset-0 h-full w-full object-cover opacity-80" />
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-primary/70" />
-                <div className="absolute bottom-4 start-4 flex items-center gap-2 rounded-full bg-black/30 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-sm">
-                  <CalendarDays className="h-3.5 w-3.5 text-accent" /> {home.seasonal.badge}
-                </div>
-              </div>
-              <div>
-                <div className="flex items-center gap-2 text-xs font-bold text-accent2">
-                  <Hand className="h-4 w-4" /> {home.seasonal.eyebrow}
-                </div>
-                <h2 id="season-h" className="mt-4 max-w-xl text-3xl font-semibold leading-tight tracking-[-0.035em] sm:text-4xl">
-                  {home.seasonal.title}
-                </h2>
-                <p className="mt-4 max-w-xl text-base leading-7 opacity-80">{home.seasonal.text}</p>
-                {home.seasonal.linkLabel ? (
-                  <div className="mt-7">
-                    <Button to={home.seasonal.linkPath || "/producers"} pill>
-                      {home.seasonal.linkLabel} <ArrowUpRight className="rtl:-scale-x-100" />
-                    </Button>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          </Reveal>
-        </section>
-      ) : null}
     </Page>
   );
 }
