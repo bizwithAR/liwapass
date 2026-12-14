@@ -226,7 +226,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
     { id: "v3", title: "Shared benefit", text: "Visits and points help send attention back to small producers." },
   ],
 
-  points: { startingPoints: 320, checkInPoints: 50, windowDays: 7, allowSimulation: true },
+  points: { checkInPoints: 50, windowDays: 7 },
 
   pages: {
     producers: {
@@ -263,7 +263,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
       badge: "Check in",
       title: "Scan a producer's QR code.",
       text: "Check in when you arrive, collect a moment from the journey and keep a record of the places you discover.",
-      note: "Demo mode only. A check-in does not prove a purchase. Real QR verification and point awarding will be handled securely by a future backend.",
+      note: "Sign in to record check-ins. The server validates published locations, applies the eligibility window and records points to your account. Scanning alone does not independently verify physical presence.",
       demoTitle: "Try a demo QR",
       demoEyebrow: "No camera? No problem.",
     },
@@ -271,7 +271,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
       badge: "My Pass",
       title: "Your points and rewards.",
       text: "Every check-in adds to your balance. Pick a reward to work towards.",
-      note: "Points are stored on this device for demo purposes and are not connected to an account.",
+      note: "Your balance is calculated from account transactions. No starting or promotional points are added automatically.",
     },
     checkIns: {
       badge: "Simulated activity",
@@ -279,14 +279,14 @@ export const DEFAULT_CONFIG: SiteConfig = {
       text: "A simple record of the places you have checked in to explore.",
       emptyTitle: "No check-ins yet",
       emptyText: "Scan a producer QR code to create your first check-in.",
-      note: "These records are stored locally for demo purposes. They do not prove a purchase and are not connected to a real points account.",
+      note: "Your check-ins and points history are retrieved from your signed-in account.",
     },
     profile: {
       badge: "Visitor profile",
       title: "Your profile.",
-      text: "Personalise how Liwa Pass looks on this device. Nothing here leaves your browser.",
-      guestTitle: "Exploring as a guest",
-      guestText: "Sign-in will be connected here when visitor accounts are ready. Until then you can still scan codes and review your local check-in history.",
+      text: "Sign in to save your display name, theme, check-ins and points to your Liwa Pass account.",
+      guestTitle: "Your account and privacy",
+      guestText: "Your private profile, check-ins, points transactions and reward requests are available only to your signed-in account.",
     },
     about: {
       eyebrow: "About",

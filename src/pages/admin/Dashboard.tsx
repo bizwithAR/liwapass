@@ -28,7 +28,7 @@ export default function Dashboard() {
       {mode === "local" ? (
         <div className="mb-6">
           <Notice tone="warn">
-            <strong>Local mode.</strong> Supabase isn't connected (no keys were found when the site was built), so changes are saved in <em>this browser only</em>. Add the two Supabase variables from <code>vercel.env</code> in Vercel and redeploy to publish to everyone. See <Link to="/admin/data" className="font-bold underline">Backup &amp; publish</Link>.
+            <strong>Local mode.</strong> Supabase isn't connected (the current project variables were not found when the site was built), so changes are saved in <em>this browser only</em>. Configure <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> for the current project in Vercel and redeploy to publish to everyone. See <Link to="/admin/data" className="font-bold underline">Backup &amp; publish</Link>.
           </Notice>
         </div>
       ) : (

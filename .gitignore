@@ -6,4 +6,3 @@ data
 .env
 .env.local
 .vercel
-supabase/schema.sql

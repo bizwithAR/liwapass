@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useConfigStore } from "@/config/store";
-import { getSupabase } from "./supabase";
+import { AUTH_STORAGE_KEY, getSupabase } from "./supabase";
 import { sha256 } from "./sha256";
 import { safeLocalGet, safeLocalSet } from "./utils";
 
@@ -8,7 +8,6 @@ import { safeLocalGet, safeLocalSet } from "./utils";
 const LOCAL_KEY = "liwa:admin-local";
 const SESSION_KEY = "liwa:admin-session";
 const DEFAULT_PASSWORD = "admin123";
-const SUPABASE_STORAGE_KEY = "liwa:supabase-auth";
 
 type LocalAuth = { salt: string; hash: string; mustChange: boolean };
 function readLocalAuth(): LocalAuth {
@@ -65,7 +64,7 @@ export function toLoginEmail(input: string): string {
   return `${slug}@example.com`;
 }
 
-const hasStoredCloudSession = () => safeLocalGet(SUPABASE_STORAGE_KEY) !== null;
+const hasStoredCloudSession = () => safeLocalGet(AUTH_STORAGE_KEY) !== null;
 
 function niceAuthError(msg: string) {
   if (/invalid login credentials/i.test(msg)) return "That username or password is not correct.";
@@ -78,16 +77,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { mode } = useConfigStore();
   const [local, setLocal] = useState<LocalSession | null>(() => readLocalSession());
   const [cloudEmail, setCloudEmail] = useState<string | null>(null);
-  // Only wait for Supabase if this browser has an admin session to restore.
+  // Only wait for Supabase if this browser has a stored shared-client session to restore.
   const [checking, setChecking] = useState(() => mode === "cloud" && hasStoredCloudSession());
 
   // Restore an existing admin session (cloud mode).
   useEffect(() => {
-    if (mode !== "cloud" || !hasStoredCloudSession()) {
+    if (mode !== "cloud") {
       setChecking(false);
       return;
     }
     let cancelled = false;
+    let unsubscribe: () => void = () => {};
     (async () => {
       try {
         const sb = await getSupabase();
@@ -95,11 +95,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (data.session) {
           const { data: isAdmin } = await sb.rpc("is_admin");
           if (!cancelled) setCloudEmail(isAdmin === true ? (data.session.user.email ?? "admin") : null);
-          if (isAdmin !== true) await sb.auth.signOut();
+          // A valid visitor session shares this client; never sign it out just
+          // because it is not authorized for the admin area.
         }
-        sb.auth.onAuthStateChange((event) => {
+        const { data: listener } = sb.auth.onAuthStateChange((event, session) => {
           if (event === "SIGNED_OUT" && !cancelled) setCloudEmail(null);
+          if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session && !cancelled) {
+            window.setTimeout(async () => {
+              if (cancelled) return;
+              try {
+                const { data: isAdmin } = await sb.rpc("is_admin");
+                if (!cancelled) setCloudEmail(isAdmin === true ? (session.user.email ?? "admin") : null);
+              } catch { if (!cancelled) setCloudEmail(null); }
+            }, 0);
+          }
         });
+        unsubscribe = () => listener.subscription.unsubscribe();
       } catch {
         /* offline: stay signed out */
       } finally {
@@ -108,6 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [mode]);
 
@@ -120,14 +132,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (error || !data.session) return niceAuthError(error?.message ?? "Sign in failed.");
           const { data: isAdmin, error: rpcError } = await sb.rpc("is_admin");
           if (rpcError) {
-            await sb.auth.signOut();
             return /does not exist|schema cache|Could not find/i.test(rpcError.message)
-              ? "The database isn't set up yet. Run supabase/schema.sql in the Supabase SQL editor."
+              ? "The current Supabase database is not set up yet. Apply supabase/schema.sql in its SQL editor."
               : rpcError.message;
           }
           if (isAdmin !== true) {
-            await sb.auth.signOut();
-            return "This account is not an admin. Run the last line of supabase/schema.sql with this email.";
+            return "This account is not authorized for the admin area.";
           }
           setCloudEmail(data.session.user.email ?? email);
           return null;

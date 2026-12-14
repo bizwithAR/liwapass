@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Plus, Printer } from "lucide-react";
 import { useConfigStore } from "@/config/store";
-import { Card, Grid, ItemShell, Notice, NumberField, PageTitle, TextField, Toggle } from "@/components/admin/fields";
+import { Card, Grid, ItemShell, Notice, NumberField, PageTitle, TextField } from "@/components/admin/fields";
 import { qrPayloadFor } from "@/lib/checkins";
 import { moveItem, uid } from "@/lib/utils";
 
@@ -32,13 +32,12 @@ export default function Points() {
       <PageTitle title="Points, rewards & QR" description="How many points a visit is worth, what visitors can earn, and the QR codes producers display." />
       <div className="space-y-6">
         <Card title="Points rules">
-          <Grid cols={3}>
-            <NumberField label="Points per check-in" min={0} value={p.checkInPoints} onChange={(v) => update((d) => { d.points.checkInPoints = v; })} />
-            <NumberField label="Starting balance" min={0} value={p.startingPoints} onChange={(v) => update((d) => { d.points.startingPoints = v; })} />
-            <NumberField label="Days before the same place counts again" min={0} value={p.windowDays} onChange={(v) => update((d) => { d.points.windowDays = v; })} />
+          <Grid cols={2}>
+            <NumberField label="Points per check-in" min={1} value={p.checkInPoints} onChange={(v) => update((d) => { d.points.checkInPoints = v; })} />
+            <NumberField label="Days before the same place counts again" min={1} value={p.windowDays} onChange={(v) => update((d) => { d.points.windowDays = v; })} />
           </Grid>
-          <div className="mt-4"><Toggle label="Allow “simulate a QR” buttons" checked={p.allowSimulation} onChange={(v) => update((d) => { d.points.allowSimulation = v; })} hint="Handy for demos. Turn off for a real launch so points can only be earned by scanning." /></div>
-          <div className="mt-4"><Notice tone="warn">Points are stored on each visitor's device, so they are a demo-grade feature. Real points need accounts and server-side checks.</Notice></div>
+          <div className="mt-4"><Notice tone="ok">Points are recorded by a database function after a signed-in visitor scans a published producer code. Client-side simulation and starting credits are disabled.</Notice></div>
+          <div className="mt-4"><Notice tone="warn">The current QR payload identifies a published location but does not independently prove physical presence. Use an additional server-verifiable or rotating token before relying on check-ins for high-value rewards.</Notice></div>
         </Card>
 
         <Card title="Rewards" actions={<button className="btn btn--primary btn--sm" onClick={() => update((d) => { d.rewards.push({ id: uid("r"), title: "New reward", description: "", points: 500 }); })}><Plus /> Add</button>}>

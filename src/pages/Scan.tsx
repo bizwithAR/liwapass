@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import jsQR from "jsqr";
-import { AlertCircle, ArrowRight, Camera, Check, ChevronRight, Clock3, MapPin, QrCode, ScanLine, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertCircle, ArrowRight, Camera, Check, Clock3, MapPin, QrCode, ShieldCheck, Sparkles } from "lucide-react";
 import { BackLink, Page } from "@/components/Page";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/bits";
 import { useConfig } from "@/config/store";
 import type { Producer } from "@/config/types";
-import { awardCheckIn, findProducerByPayload, pointsTotal, qrPayloadFor, readCheckIns } from "@/lib/checkins";
+import { findProducerByPayload } from "@/lib/checkins";
 import { notifyIsland } from "@/lib/islandBus";
 import { usePublishedProducers } from "@/lib/selectors";
+import { useVisitorAuth } from "@/lib/visitorAuth";
+import { loadPassData, recordSecureCheckIn } from "@/lib/visitorData";
 
 type State = "ready" | "requesting" | "camera" | "unavailable" | "verify" | "success" | "failure";
 type Detector = { detect: (s: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>> };
@@ -20,8 +22,11 @@ export default function Scan() {
   const producers = usePublishedProducers();
   const [state, setState] = useState<State>("ready");
   const [selected, setSelected] = useState<Producer | null>(null);
-  const [reason, setReason] = useState<"invalid" | "duplicate" | null>(null);
+  const [reason, setReason] = useState<"invalid" | "duplicate" | "auth" | "error" | null>(null);
   const [total, setTotal] = useState(0);
+  const [awardedPoints, setAwardedPoints] = useState(0);
+  const [errorText, setErrorText] = useState("");
+  const { user } = useVisitorAuth();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -116,17 +121,26 @@ export default function Scan() {
     };
   }, [state, handlePayload]);
 
-  function confirm() {
+  async function confirm() {
     if (!selected) return;
-    const res = awardCheckIn(selected, config);
-    if (!res.ok) {
-      setReason("duplicate");
+    if (!user) {
+      setReason("auth");
       setState("failure");
       return;
     }
-    setTotal(res.total);
-    setState("success");
-    notifyIsland({ title: `+${res.checkIn.points} points`, text: selected.name, icon: "sparkles" });
+    try {
+      const result = await recordSecureCheckIn(selected.id);
+      const pass = await loadPassData(user.id, config);
+      setTotal(pass.total);
+      setAwardedPoints(result.points);
+      setState("success");
+      notifyIsland({ title: `+${result.points} points`, text: selected.name, icon: "sparkles" });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "The server could not record this check-in.";
+      setErrorText(message);
+      setReason(/already checked in|eligibility window/i.test(message) ? "duplicate" : "error");
+      setState("failure");
+    }
   }
 
   function reset() {
@@ -135,8 +149,6 @@ export default function Scan() {
     setReason(null);
     setState("ready");
   }
-
-  const simulate = config.points.allowSimulation;
 
   return (
     <Page title="Scan">
@@ -151,7 +163,7 @@ export default function Scan() {
             <p className="mt-4 text-base leading-7 text-muted-foreground">Your visit to <strong className="text-primary">{selected.name}</strong> in {selected.location} has been added to your history.</p>
             <div className="mx-auto mt-8 max-w-sm rounded-[var(--radius-4)] border border-accent/40 bg-highlight p-6 text-highlight-foreground shadow-[var(--shadow-card)]">
               <p className="text-xs font-bold text-accent2">Points earned</p>
-              <p className="mt-2 text-5xl font-semibold tracking-[-0.06em]">+{config.points.checkInPoints}</p>
+              <p className="mt-2 text-5xl font-semibold tracking-[-0.06em]">+{awardedPoints}</p>
               <div className="mt-5 border-t border-accent/30 pt-4 text-sm opacity-85">New total <strong>{total} points</strong></div>
             </div>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
@@ -177,13 +189,15 @@ export default function Scan() {
         ) : state === "failure" ? (
           <div className="text-center">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-accent2/15 text-accent2"><AlertCircle className="h-10 w-10" /></div>
-            <h1 className="mt-7 text-4xl font-semibold tracking-[-0.04em] text-primary">{reason === "duplicate" ? "Already checked in" : "QR code not recognised"}</h1>
+            <h1 className="mt-7 text-4xl font-semibold tracking-[-0.04em] text-primary">{reason === "duplicate" ? "Already checked in" : reason === "auth" ? "Sign in to save your check-in" : reason === "error" ? "Check-in could not be recorded" : "QR code not recognised"}</h1>
             <p className="mx-auto mt-4 max-w-md text-base leading-7 text-muted-foreground">
               {reason === "duplicate"
                 ? `You already checked in here in the last ${config.points.windowDays} days. You can visit again after that.`
-                : "This code is not a Liwa Pass producer code. Try another code."}
+                : reason === "auth"
+                  ? "Sign in from your Profile before confirming a check-in. No points have been awarded."
+                  : reason === "error" ? errorText : "This code is not a Liwa Pass producer code. Try another code."}
             </p>
-            <Button size="lg" className="mt-8" onClick={reset}>Try another code <ArrowRight className="rtl:rotate-180" /></Button>
+            {reason === "auth" ? <Button size="lg" className="mt-8" to="/profile">Open Profile <ArrowRight className="rtl:rotate-180" /></Button> : <Button size="lg" className="mt-8" onClick={reset}>Try another code <ArrowRight className="rtl:rotate-180" /></Button>}
           </div>
         ) : (
           <>
@@ -200,7 +214,7 @@ export default function Scan() {
                 ) : (
                   <div className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_40%,#3c5947_0%,#101a14_65%)] px-8 text-center text-white">
                     <div className="flex h-20 w-20 items-center justify-center rounded-full border border-accent/60 bg-accent/15 text-accent"><QrCode className="h-10 w-10" strokeWidth={1.4} /></div>
-                    <p className="mt-6 max-w-xs text-sm leading-6 text-white/75">Allow camera access to scan a producer's code{simulate ? ", or use one of the demo QR records below" : ""}.</p>
+                    <p className="mt-6 max-w-xs text-sm leading-6 text-white/75">Allow camera access to scan a producer's code.</p>
                   </div>
                 )}
                 <div className="pointer-events-none absolute inset-8 rounded-[1.25rem] border border-white/45 sm:inset-16">
@@ -213,13 +227,10 @@ export default function Scan() {
               </div>
             </div>
 
-            <div className={`mt-5 grid gap-3 ${simulate ? "sm:grid-cols-2" : ""}`}>
+            <div className="mt-5 grid gap-3">
               <Button size="lg" onClick={startCamera} disabled={state === "requesting" || state === "camera"}>
                 <Camera /> {state === "camera" ? "Camera ready" : "Enable camera"}
               </Button>
-              {simulate && producers[0] ? (
-                <Button size="lg" variant="secondary" onClick={() => handlePayload(qrPayloadFor(producers[0]!))}><ScanLine /> Simulate a valid QR</Button>
-              ) : null}
             </div>
 
             {state === "unavailable" ? (
@@ -227,27 +238,9 @@ export default function Scan() {
                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-accent2" />
                 <div>
                   <p className="font-semibold">Camera unavailable</p>
-                  <p className="mt-1">Permission was denied, or this page isn't served over HTTPS (browsers only allow the camera on secure pages).{simulate ? " You can continue with a demo QR below." : ""}</p>
+                  <p className="mt-1">Permission was denied, or this page isn't served over HTTPS (browsers only allow the camera on secure pages).</p>
                 </div>
               </div>
-            ) : null}
-
-            {simulate ? (
-              <section className="mt-10" aria-labelledby="demo-h">
-                <p className="eyebrow">{copy["demoEyebrow"]}</p>
-                <h2 id="demo-h" className="mt-1 text-xl font-semibold text-primary">{copy["demoTitle"]}</h2>
-                <div className="card-surface mt-4 divide-y divide-border px-4">
-                  {producers.slice(0, 3).map((p) => (
-                    <button key={p.id} type="button" onClick={() => handlePayload(qrPayloadFor(p))} className="flex w-full items-center justify-between gap-4 py-4 text-start transition-colors hover:text-accent2">
-                      <span>
-                        <span className="block text-sm font-semibold text-primary">{p.name}</span>
-                        <span className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5 text-accent" />{p.location}</span>
-                      </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-accent rtl:rotate-180" />
-                    </button>
-                  ))}
-                </div>
-              </section>
             ) : null}
 
             {copy["note"] ? (
@@ -259,7 +252,7 @@ export default function Scan() {
           </>
         )}
       </section>
-      <span className="sr-only" aria-live="polite">{state === "success" ? `Checked in. Total ${pointsTotal(readCheckIns(), config)} points` : ""}</span>
+      <span className="sr-only" aria-live="polite">{state === "success" ? `Checked in. Total ${total} points` : ""}</span>
       <Link to="/check-ins" className="sr-only">Check-in history</Link>
     </Page>
   );

@@ -14,13 +14,16 @@ import "./index.css";
 import App from "./App";
 import { ConfigProvider } from "@/config/store";
 import { AuthProvider } from "@/lib/auth";
+import { VisitorAuthProvider } from "@/lib/visitorAuth";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <ConfigProvider>
         <AuthProvider>
-          <App />
+          <VisitorAuthProvider>
+            <App />
+          </VisitorAuthProvider>
         </AuthProvider>
       </ConfigProvider>
     </BrowserRouter>

@@ -40,7 +40,7 @@ export default function DataPage() {
 
         {mode === "local" ? (
           <Card title="Supabase isn't connected">
-            <p className="text-sm leading-6">Right now edits stay in this browser. To publish for everyone, add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> (the two lines in <code>vercel.env</code>) to your Vercel project and redeploy.</p>
+            <p className="text-sm leading-6">Right now edits stay in this browser. Configure <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> for the current project in your Vercel project and redeploy. Apply <code>supabase/schema.sql</code> in that project's SQL Editor first.</p>
             <p className="mt-3 text-xs text-muted-foreground">Alternative without Supabase: download <code>site-config.json</code> above, place it in the project's <code>public</code> folder and redeploy. Uploaded images are embedded in that file, so it can get large; image links keep it small.</p>
           </Card>
         ) : (

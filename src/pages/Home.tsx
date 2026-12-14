@@ -10,7 +10,8 @@ import { Icon } from "@/components/icons";
 import { useConfig } from "@/config/store";
 import type { SiteConfig } from "@/config/types";
 import { usePublishedProducers } from "@/lib/selectors";
-import { pointsTotal, readCheckIns } from "@/lib/checkins";
+import { useVisitorAuth } from "@/lib/visitorAuth";
+import { loadPassData } from "@/lib/visitorData";
 
 function CinematicHero({ home, site }: { home: SiteConfig["home"]; site: SiteConfig["site"] }) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -243,8 +244,17 @@ function StageFourJourney({ config, experiences, categories, producers }: { conf
   const heritage = categories.find((category) => category.id === "heritage") || categories.find((category) => category.slug === "heritage");
   const heritageHost = producers.find((producer) => producer.typeKey === "experiences") || producers.find((producer) => producer.experiences.length > 0);
   const quests = categories.filter((category) => category.showOnHome && category.id !== heritage?.id).slice(0, 3);
-  const [checkIns] = useState(readCheckIns);
-  const total = pointsTotal(checkIns, config);
+  const { user } = useVisitorAuth();
+  const [total, setTotal] = useState(0);
+  const [checkInCount, setCheckInCount] = useState(0);
+  useEffect(() => {
+    let active = true;
+    if (!user) { setTotal(0); setCheckInCount(0); return () => { active = false; }; }
+    void loadPassData(user.id, config).then((data) => {
+      if (active) { setTotal(data.total); setCheckInCount(data.checkIns.length); }
+    }).catch(() => { if (active) { setTotal(0); setCheckInCount(0); } });
+    return () => { active = false; };
+  }, [user, config]);
   const nextReward = [...config.rewards].sort((a, b) => a.points - b.points).find((reward) => reward.points > total);
 
   return (
@@ -302,8 +312,8 @@ function StageFourJourney({ config, experiences, categories, producers }: { conf
 
       <section className="stage4-pass" aria-labelledby="stage4-pass-title">
         <div className="stage4-pass__inner">
-          <Reveal className="stage4-pass__copy"><p className="stage4-eyebrow">MY LIWA PASS</p><h2 id="stage4-pass-title">Every discovery becomes part of <em>your journey.</em></h2><p>Discover a destination or experience. Visit the location. Scan its available QR code. Collect your progress and view your discoveries in My Pass.</p><Link to="/pass" className="stage4-pass__cta"><Ticket /> Open My Pass <ArrowUpRight /></Link></Reveal>
-          <Reveal className="stage4-pass__visual"><div className="stage4-pass-card"><div className="stage4-pass-card__top"><span><Ticket /> LIWA PASS</span><span>YOUR JOURNEY</span></div><div className="stage4-pass-card__points"><strong>{total}</strong><span>Liwa Points</span></div><div className="stage4-pass-card__progress"><span style={{ width: `${nextReward ? Math.min(100, Math.round((total / nextReward.points) * 100)) : 100}%` }} /></div><div className="stage4-pass-card__bottom"><span>{checkIns.length} discoveries recorded</span>{nextReward ? <span>{nextReward.points - total} to next reward</span> : <span>Journey in progress</span>}</div></div><div className="stage4-pass-steps"><span><b>01</b> Discover</span><span><b>02</b> Visit</span><span><b>03</b> Scan <QrCode /></span><span><b>04</b> Collect</span></div></Reveal>
+          <Reveal className="stage4-pass__copy"><p className="stage4-eyebrow">MY LIWA PASS</p><h2 id="stage4-pass-title">Every discovery becomes part of <em>your journey.</em></h2><p>Sign in, check in at an eligible published location and follow your server-recorded progress in My Pass. Current static QR codes do not independently verify physical presence.</p><Link to="/pass" className="stage4-pass__cta"><Ticket /> Open My Pass <ArrowUpRight /></Link></Reveal>
+          <Reveal className="stage4-pass__visual"><div className="stage4-pass-card"><div className="stage4-pass-card__top"><span><Ticket /> LIWA PASS</span><span>YOUR JOURNEY</span></div><div className="stage4-pass-card__points"><strong>{total}</strong><span>Liwa Points</span></div><div className="stage4-pass-card__progress"><span style={{ width: `${nextReward ? Math.min(100, Math.round((total / nextReward.points) * 100)) : 100}%` }} /></div><div className="stage4-pass-card__bottom"><span>{user ? `${checkInCount} discoveries recorded` : "Sign in to track discoveries"}</span>{nextReward ? <span>{nextReward.points - total} to next reward</span> : <span>Journey in progress</span>}</div></div><div className="stage4-pass-steps"><span><b>01</b> Discover</span><span><b>02</b> Visit</span><span><b>03</b> Scan <QrCode /></span><span><b>04</b> Collect</span></div></Reveal>
         </div>
       </section>
     </>

@@ -2,11 +2,18 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SiteConfig } from "@/config/types";
 
 const URL_ = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim().replace(/\/+$/, "");
-const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim();
+const KEY = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)?.trim();
 
-/** True when the Supabase keys were provided at build time (see vercel.env). */
+/** Every app section must use this one currently configured Supabase project. */
 const isPlaceholder = (v?: string) => !v || /YOUR-|PASTE-|example\.com/i.test(v);
 export const cloudEnabled = Boolean(URL_ && KEY && /^https?:\/\//.test(URL_) && !isPlaceholder(URL_) && !isPlaceholder(KEY));
+export const AUTH_STORAGE_KEY = "liwa:supabase-auth:current-project";
+
+// The previous project used this storage key. Its refresh token cannot authenticate
+// against the replacement project, and no old user sessions are migrated.
+if (typeof window !== "undefined") {
+  try { window.localStorage.removeItem("liwa:supabase-auth"); } catch { /* storage can be unavailable */ }
+}
 
 export const ASSET_BUCKET = "site-assets";
 
@@ -39,7 +46,7 @@ let clientPromise: Promise<SupabaseClient> | null = null;
 export function getSupabase(): Promise<SupabaseClient> {
   if (!cloudEnabled) return Promise.reject(new Error("Supabase is not configured."));
   clientPromise ??= import("@supabase/supabase-js").then(({ createClient }) =>
-    createClient(URL_!, KEY!, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "liwa:supabase-auth" } }),
+    createClient(URL_!, KEY!, { auth: { persistSession: true, autoRefreshToken: true, storageKey: AUTH_STORAGE_KEY } }),
   );
   return clientPromise;
 }

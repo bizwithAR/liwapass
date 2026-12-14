@@ -154,6 +154,6 @@ export type SiteConfig = {
   experiences: Experience[];
   rewards: Reward[];
   aboutValues: AboutValue[];
-  points: { startingPoints: number; checkInPoints: number; windowDays: number; allowSimulation: boolean };
+  points: { checkInPoints: number; windowDays: number };
   pages: Record<string, PageCopy>;
 };

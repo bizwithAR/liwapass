@@ -1,61 +1,42 @@
 # Liwa Pass
 
-Vite + React + TypeScript. Multiple pages, 8 themes, Lenis smooth scroll, liquid metal / liquid glass buttons,
-a morphing "island" navigation, and an **admin panel that controls everything**. Data lives in **Supabase**,
-hosting is **Vercel**.
+Vite + React + TypeScript visitor experience with a Supabase-backed configuration store, authentication, profile, check-ins, points wallet, and reward requests. Vercel can host the frontend; all application sections use the one project configured by `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
----
+## Set up the current Supabase project
 
-## Go live in 4 steps
-
-### 1. Supabase (once)
-1. Create a project at supabase.com.
-2. **SQL Editor →** paste the whole of `supabase/schema.sql` and **Run**. It creates the settings table, the `site-assets` image bucket, the security rules *and* the admin login (username `admin liwa`).
-3. **Authentication → Sign In / Providers →** switch **off** "Allow new users to sign up" (extra safety).
-4. **Project Settings → API:** copy the **Project URL** and the **anon / publishable key**.
-
-> `schema.sql` contains the admin password, so it is listed in `.gitignore` and won't be pushed to GitHub.
-
-### 2. Fill in `vercel.env`
-Put the URL and key from step 5 into the two lines of `vercel.env`.
-
-### 3. Vercel
-1. Push this folder to GitHub and **Import** it in Vercel (framework: Vite is auto-detected), or run `npx vercel`.
-2. **Settings → Environment Variables → Import .env →** choose `vercel.env`. Select all environments, save.
-3. **Deploy** (or **Redeploy**: the keys are baked in at build time, so adding them later needs a redeploy).
-
-### 4. Sign in
-Open `https://YOUR-SITE/admin`, sign in with username `admin liwa` + `liwaadmin@123`, then change the password under *Password*, edit, press **Publish changes**. Visitors see it on their next page load.
-
----
+1. Configure the Vite variables in local `.env.local` and in the deployment provider's environment settings. Use the Project URL and publishable key for the currently authorized project. Never put a service-role or secret key in frontend environment variables. `.env.example` shows the variable names; `vercel.env` is the local deployment-value file.
+2. In that project's Supabase SQL Editor, apply `supabase/schema.sql` before allowing visitors to create accounts. It creates the app tables that were absent in the target project, row-level security policies, account profile initialization, the existing `site_config`/`site-assets` integrations, and server-side check-in/redemption functions. It does not create users, seed points, or migrate old-project records.
+3. Deploy/rebuild after changing environment variables. Vite embeds them at build time.
+4. The current project has email sign-up enabled and email confirmation required. Visitors can create an account or sign in from the existing Profile page after the schema is installed.
+5. To enable the admin editor, create/confirm the intended admin user in Supabase Auth, then set `is_admin: true` in that user's trusted `app_metadata` (for example, using the Supabase dashboard's server-side admin tools). Do not set this in user-editable metadata. Sign out and back in after changing the claim.
 
 ## Develop locally
+
 ```bash
 npm install
-cp .env.example .env.local     # add your Supabase values (optional)
+cp .env.example .env.local
+# Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.local
 npm run dev
 ```
-With no Supabase values the site still works in **local mode**: the admin (starting password `admin123`) saves to your browser only.
 
-## What the admin controls
-Branding & logo · themes (8 built in + your own custom ones) · fonts & corners · smooth scroll · liquid metal / glass buttons ·
-island position, look and behaviour · navigation · home page · producers, products, map pins · categories ·
-highlights & About · all page text · points, rewards, printable QR codes · backup/restore.
+Without a configured Supabase project, visitor account actions are unavailable. The public site can still render its starter content in local mode.
 
-## Good to know
-- **Backups:** Admin → *Backup & publish* → download `site-config.json` before big changes.
-- **Free Supabase projects pause after a week of no activity.** While paused the site falls back to each visitor's last-seen content (or the starter content). Opening the Supabase dashboard un-pauses it; Pro plans don't pause.
-- **Forgot the admin password?** Supabase → Authentication → Users → `admin-liwa@example.com` → set a new password (recovery emails can't be delivered to that dummy address).
-- The camera scanner needs HTTPS (Vercel provides it).
-- Points and check-ins are stored on each visitor's device (demo-grade). Real points need accounts + server checks.
-- The "ع" button flips the layout to right-to-left; the text itself is not translated.
-- Link previews on social media read `index.html`, so edit its `<title>`/`<meta>` tags if you need exact previews.
+## Data and security notes
 
-## Layout
-```
-src/config/    types, default content (defaults.ts), themes, config store
-src/lib/       supabase.ts (read / save / upload), auth.tsx, check-ins
-src/pages/     public pages;  src/pages/admin/  admin pages
-supabase/schema.sql   database + storage + security rules
-vercel.env            the two variables to import into Vercel
+- Private profiles, check-ins, point transactions, and reward redemptions are protected by row-level security and scoped to the authenticated owner.
+- Check-in awards and reward redemptions run through database functions. The balance is calculated from transactions; there are no automatic starting credits or client-side point awards.
+- Check-ins validate that a location is currently published and enforce the configured duplicate window. The existing static QR payload identifies a location but does not independently prove physical presence; use rotating or otherwise server-verifiable location tokens before tying points to high-value benefits.
+- Reward redemption records a pending request. Real-world fulfilment is not configured by this application.
+- Admin publishing requires a trusted `app_metadata.is_admin` claim. The publishable key is public by design; row-level security is the access boundary. Never ship the service-role key.
+- Old-project sessions and visitor data are not migrated. This project contains no legacy-user migration path.
+- The camera scanner needs HTTPS. Vercel provides HTTPS for deployed sites.
+
+## Project layout
+
+```text
+src/config/       configuration types, defaults and store
+src/lib/          single Supabase client, admin and visitor auth, visitor data and QR helpers
+src/pages/        public pages; src/pages/admin/ contains the admin editor
+supabase/schema.sql  current-project database/storage setup and secure RPCs
+vercel.env        current-project Vite environment values for deployment setup
 ```
