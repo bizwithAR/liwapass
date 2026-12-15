@@ -41,7 +41,7 @@ export default function CheckIns() {
             {data.checkIns.map((c) => (
               <article key={c.id} className="card-surface p-5 sm:p-6">
                 <div className="flex items-start justify-between gap-4"><div className="min-w-0"><Badge variant="success">Check-in recorded</Badge><h2 className="mt-4 truncate text-xl font-semibold text-primary">{c.producerName}</h2><div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground"><span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-accent" />{c.location}</span><span className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5 text-accent" />{formatDate(c.checkedInAt)}</span></div></div><div className="shrink-0 text-end"><p className="text-2xl font-semibold tracking-[-0.04em] text-success">+{c.points}</p><p className="text-xs font-bold text-muted-foreground">points</p></div></div>
-                <div className="mt-5 flex justify-end border-t border-border pt-4"><Link to={`/producers/${c.producerSlug}`} className="link-underline inline-flex items-center gap-1 text-xs">View producer profile <ChevronRight className="h-4 w-4 rtl:rotate-180" /></Link></div>
+                {c.producerSlug ? <div className="mt-5 flex justify-end border-t border-border pt-4"><Link to={`/producers/${c.producerSlug}`} className="link-underline inline-flex items-center gap-1 text-xs">View producer profile <ChevronRight className="h-4 w-4 rtl:rotate-180" /></Link></div> : null}
               </article>
             ))}
           </div>

@@ -1,17 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import jsQR from "jsqr";
 import { AlertCircle, ArrowRight, Camera, Check, Clock3, MapPin, QrCode, ShieldCheck, Sparkles } from "lucide-react";
 import { BackLink, Page } from "@/components/Page";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/bits";
 import { useConfig } from "@/config/store";
-import type { Producer } from "@/config/types";
 import { findProducerByPayload } from "@/lib/checkins";
 import { notifyIsland } from "@/lib/islandBus";
 import { usePublishedProducers } from "@/lib/selectors";
 import { useVisitorAuth } from "@/lib/visitorAuth";
-import { loadPassData, recordSecureCheckIn } from "@/lib/visitorData";
+import { loadPassData, lookupBusinessByToken, recordBusinessCheckIn, recordSecureCheckIn } from "@/lib/visitorData";
+
+/** What the visitor is about to check in to: a site producer, or a partner business from the /business portal. */
+type Target = { id: string; name: string; location: string; slug: string; businessToken?: string };
+
+/** Partner QR codes hold a link like https://…/scan?code=<token> (a bare token is accepted too). */
+function extractBusinessToken(payload: string): string | null {
+  const text = payload.trim();
+  try {
+    const code = new URL(text).searchParams.get("code");
+    if (code && /^[a-f0-9]{16,64}$/i.test(code)) return code;
+  } catch { /* not a URL */ }
+  return /^[a-f0-9]{32}$/i.test(text) ? text : null;
+}
 
 type State = "ready" | "requesting" | "camera" | "unavailable" | "verify" | "success" | "failure";
 type Detector = { detect: (s: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>> };
@@ -21,7 +33,9 @@ export default function Scan() {
   const copy = config.pages["scan"]!;
   const producers = usePublishedProducers();
   const [state, setState] = useState<State>("ready");
-  const [selected, setSelected] = useState<Producer | null>(null);
+  const [selected, setSelected] = useState<Target | null>(null);
+  const [params, setParams] = useSearchParams();
+  const initialCode = useRef<string | null>(params.get("code"));
   const [reason, setReason] = useState<"invalid" | "duplicate" | "auth" | "error" | null>(null);
   const [total, setTotal] = useState(0);
   const [awardedPoints, setAwardedPoints] = useState(0);
@@ -43,21 +57,42 @@ export default function Scan() {
   useEffect(() => stopCamera, [stopCamera]);
 
   const handlePayload = useCallback(
-    (payload: string) => {
+    async (payload: string) => {
       stopCamera();
       const p = findProducerByPayload(payload, producers);
-      if (!p) {
-        setSelected(null);
-        setReason("invalid");
-        setState("failure");
+      if (p) {
+        setSelected({ id: p.id, name: p.name, location: p.location, slug: p.slug });
+        setReason(null);
+        setState("verify");
         return;
       }
-      setSelected(p);
-      setReason(null);
-      setState("verify");
+      const token = extractBusinessToken(payload);
+      if (token) {
+        try {
+          const biz = await lookupBusinessByToken(token);
+          if (biz) {
+            setSelected({ id: `biz:${biz.id}`, name: biz.name, location: biz.location, slug: "", businessToken: token });
+            setReason(null);
+            setState("verify");
+            return;
+          }
+        } catch { /* fall through to "not recognised" */ }
+      }
+      setSelected(null);
+      setReason("invalid");
+      setState("failure");
     },
     [producers, stopCamera],
   );
+
+  // Opened from a partner QR link (…/scan?code=…): go straight to the confirmation step.
+  useEffect(() => {
+    const code = initialCode.current;
+    if (!code) return;
+    initialCode.current = null;
+    setParams({}, { replace: true });
+    void handlePayload(code);
+  }, [handlePayload, setParams]);
 
   const startCamera = useCallback(async () => {
     setState("requesting");
@@ -129,7 +164,7 @@ export default function Scan() {
       return;
     }
     try {
-      const result = await recordSecureCheckIn(selected.id);
+      const result = selected.businessToken ? await recordBusinessCheckIn(selected.businessToken) : await recordSecureCheckIn(selected.id);
       const pass = await loadPassData(user.id, config);
       setTotal(pass.total);
       setAwardedPoints(result.points);
@@ -167,8 +202,8 @@ export default function Scan() {
               <div className="mt-5 border-t border-accent/30 pt-4 text-sm opacity-85">New total <strong>{total} points</strong></div>
             </div>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Button to={`/producers/${selected.slug}`}>View producer profile <ArrowRight className="rtl:rotate-180" /></Button>
-              <Button to="/pass" variant="outline">Open my pass</Button>
+              {selected.slug ? <Button to={`/producers/${selected.slug}`}>View producer profile <ArrowRight className="rtl:rotate-180" /></Button> : null}
+              <Button to="/pass" variant={selected.slug ? "outline" : undefined}>Open my pass</Button>
             </div>
           </div>
         ) : state === "verify" && selected ? (

@@ -5,7 +5,8 @@ import { Badge } from "@/components/ui/bits";
 import { Button } from "@/components/ui/Button";
 import { useConfig } from "@/config/store";
 import { useVisitorAuth } from "@/lib/visitorAuth";
-import { loadPassData, redeemSecureReward, type PassData } from "@/lib/visitorData";
+import { loadPartnerRewards, loadPassData, redeemSecureReward, type PassData } from "@/lib/visitorData";
+import type { Reward } from "@/config/types";
 import { formatDate } from "@/lib/utils";
 
 const EMPTY: PassData = { checkIns: [], transactions: [], total: 0 };
@@ -18,6 +19,12 @@ export default function Pass() {
   const [notice, setNotice] = useState("");
   const [redeeming, setRedeeming] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [partnerRewards, setPartnerRewards] = useState<Reward[]>([]);
+  useEffect(() => {
+    let active = true;
+    void loadPartnerRewards().then((list) => { if (active) setPartnerRewards(list); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [refreshKey]);
   useEffect(() => {
     let active = true;
     if (!user) { setData(EMPTY); return () => { active = false; }; }
@@ -27,7 +34,7 @@ export default function Pass() {
   }, [user, config, refreshKey]);
 
   const { checkIns, transactions, total } = data;
-  const rewards = useMemo(() => [...config.rewards].sort((a, b) => a.points - b.points), [config.rewards]);
+  const rewards = useMemo(() => [...config.rewards, ...partnerRewards].sort((a, b) => a.points - b.points), [config.rewards, partnerRewards]);
   const nextReward = rewards.find((reward) => reward.points > total);
   const discoveries = useMemo(() => config.producers.filter((producer) => producer.published), [config.producers]);
   const completedByProducer = useMemo(() => {

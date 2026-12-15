@@ -2,7 +2,7 @@ import { lazy, Suspense, useState, type FormEvent } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import {
   BarChart3, BriefcaseBusiness, Database, ExternalLink, FileText, Layers, LayoutTemplate, LogOut, Menu, Navigation, Palette,
-  Save, Settings2, ShieldCheck, Sparkles, Store, Tags, Ticket, Undo2, X, Loader2, Lock,
+  Save, Settings2, ShieldCheck, Sparkles, Store, Tags, Ticket, Undo2, UserPlus, X, Loader2, Lock,
 } from "lucide-react";
 import { useConfigStore } from "@/config/store";
 import { useAuth } from "@/lib/auth";
@@ -21,6 +21,7 @@ const PagesText = lazy(() => import("./PagesText"));
 const Points = lazy(() => import("./Points"));
 const DataPage = lazy(() => import("./DataPage"));
 const Security = lazy(() => import("./Security"));
+const Partners = lazy(() => import("./Partners"));
 
 const NAV = [
   { to: "/admin", label: "Dashboard", icon: BarChart3, end: true },
@@ -34,6 +35,7 @@ const NAV = [
   { to: "/admin/highlights", label: "Highlights & About", icon: BriefcaseBusiness },
   { to: "/admin/pages", label: "Page text", icon: FileText },
   { to: "/admin/points", label: "Points, rewards & QR", icon: Ticket },
+  { to: "/admin/partners", label: "Partner businesses", icon: UserPlus },
   { to: "/admin/data", label: "Backup & publish", icon: Database },
   { to: "/admin/security", label: "Password", icon: ShieldCheck },
 ];
@@ -211,6 +213,7 @@ function Shell() {
               <Route path="highlights" element={<Highlights />} />
               <Route path="pages" element={<PagesText />} />
               <Route path="points" element={<Points />} />
+              <Route path="partners" element={<Partners />} />
               <Route path="data" element={<DataPage />} />
               <Route path="security" element={<Security />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />

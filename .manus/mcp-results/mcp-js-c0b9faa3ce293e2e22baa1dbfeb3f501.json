@@ -1,0 +1,420 @@
+In-app Browser JS state was preserved. Completed actions were not rolled back; refresh stale UI handles and continue only the remaining work.
+{"code":"SCRIPT_FAILED","method":"browser_evaluate_readonly","callIndex":6,"nextAction":"observe_again"}
+ERROR SCRIPT_FAILED
+{"control":{"documentRevision":"rev_824cb04b-2889-4b45-9170-f4fadab489ef","error":{"code":"SCRIPT_FAILED","retryable":false},"requiresSnapshot":true,"status":"error","tabId":"tab_9bdf979a-7424-4510-83e1-7236aa35ca9f"},"kind":"error","schema":"manus.browser/v1","warnings":["Read-only callback failed; check the expression and guard absent or redacted values."]}
+{"capture":{"captureId":"capture_8f2cd86f-938f-49a3-ab6b-677196c943df","coordinateSpace":"css-pixel","height":780,"mimeType":"image/png","mode":"viewport","width":580}}
+Browser tab: tab_9bdf979a-7424-4510-83e1-7236aa35ca9f, Title: "Liwa Pass · Explore Al Dhafra", URL: "https://liwapass.vercel.app/".
+416 AXWebArea Liwa Pass · Explore Al Dhafra
+  417 element BEYOND THE KNOWN
+    420 main
+      421 sectionheader
+        422 link Liwa Pass home
+          423 text Liwa Pass
+        425 button Change theme, Secondary actions: Expand
+        426 button Switch to right-to-left layout, pressed: false
+          427 text ع
+      428 region BEYOND THE KNOWN
+        430 generic
+          431 text Al Dhafra, Abu Dhabi
+          432 text A LIVING LANDSCAPE
+          433 heading BEYOND THE KNOWN
+            434 text BEYOND THE
+            435 text KNOWN
+          436 paragraph
+            437 text Meet the people, places and stories behind the region.
+          438 search
+            439 LabelText Search producers, products or experiences
+            441 text field Search producers, products or experiences
+            442 button Explore
+      444 region A different side of the UAE.
+        445 generic
+          446 paragraph
+            447 text WELCOME TO AL DHAFRA
+          448 heading A different side of the UAE.
+          450 paragraph
+            451 text Liwa Pass helps you discover destinations, experiences, local places and quests across Al Dhafra—connecting the open landscape with the people and stories that make it worth exploring.
+          452 link Start exploring
+      454 region Places worth getting lost in.
+        455 paragraph
+          456 text FIND YOUR NEXT DISCOVERY
+        457 heading Places worth getting lost in.
+        459 link Palm & Pearl Dates Demo content Liwa Oasis Palm & Pearl Dates A fictional family grove sharing harvest traditions and small-batch date syrup.
+          460 image Palm & Pearl Dates
+          461 generic
+            462 text Demo content
+            463 text Liwa Oasis
+            464 heading Palm & Pearl Dates
+            466 paragraph
+              467 text A fictional family grove sharing harvest traditions and small-batch date syrup.
+        468 link The Dune Table Demo content Madinat Zayed The Dune Table A fictional kitchen bringing desert ingredients into warm, generous home cooking.
+          469 image The Dune Table
+          470 generic
+            471 text Demo content
+            472 text Madinat Zayed
+            473 heading The Dune Table
+            475 paragraph
+              476 text A fictional kitchen bringing desert ingredients into warm, generous home cooking.
+        477 link Sadu Lines Studio Demo content Ghayathi Sadu Lines Studio A fictional weaving studio exploring bold lines, patient hands and local patterns.
+          478 image Sadu Lines Studio
+          479 generic
+            480 text Demo content
+            481 text Ghayathi
+            482 heading Sadu Lines Studio
+            484 paragraph
+              485 text A fictional weaving studio exploring bold lines, patient hands and local patterns.
+        486 link Sand & Salt Provisions Demo content Ruwais Sand & Salt Provisions A fictional pantry label pairing regional ingredients with thoughtful everyday goods.
+          487 image Sand & Salt Provisions
+          488 generic
+            489 text Demo content
+            490 text Ruwais
+            491 heading Sand & Salt Provisions
+            493 paragraph
+              494 text A fictional pantry label pairing regional ingredients with thoughtful everyday goods.
+      495 region Find your way through Al Dhafra.
+        496 paragraph
+          497 text FOLLOW THE LANDSCAPE
+        498 heading Find your way through Al Dhafra.
+        500 paragraph
+          501 text See where the places, makers and experiences sit across the region, then choose your next stop.
+        502 link Open the exploration map
+        505 link Open the Liwa Pass exploration map
+          506 text Explore the map
+      507 region Don't just visit. Experience it.
+        508 paragraph
+          509 text MORE THAN A DESTINATION
+        510 heading Don't just visit. Experience it.
+          511 text Don't just visit. 
+          512 emphasis
+            513 text Experience it.
+        514 paragraph
+          515 text Choose a slower way into the region through the experiences already gathered by Liwa Pass.
+        516 link Sunrise among the palms FEATURED EXPERIENCE Sunrise among the palms A fictional early-morning walk through an oasis landscape.
+          517 image Sunrise among the palms
+          518 text FEATURED EXPERIENCE
+          519 strong
+            520 text Sunrise among the palms
+          521 text A fictional early-morning walk through an oasis landscape.
+        522 link Stories of the desert EXPERIENCE Stories of the desert A fictional fireside gathering for oral history and local memory.
+          523 image Stories of the desert
+          524 text EXPERIENCE
+          525 strong
+            526 text Stories of the desert
+          527 text A fictional fireside gathering for oral history and local memory.
+        528 paragraph
+          529 text HOSTED LOCALLY
+        530 link A morning in the grove Palm & Pearl Dates · Liwa Oasis
+          531 strong
+            532 text A morning in the grove
+          533 text Palm & Pearl Dates
+          534 text  · 
+          535 text Liwa Oasis
+        536 paragraph
+          537 text QUESTS TO FOLLOW
+        538 heading Let the landscape lead you.
+        540 paragraph
+          541 text Follow a category into its existing places, stories and local paths.
+        542 link 01 Farms & Dates Palm-lined harvest trails
+          543 text 0
+          544 text 1
+          545 strong
+            546 text Farms & Dates
+          548 text Palm-lined harvest trails
+        549 link 02 Local Food Tastes of the desert
+          550 text 0
+          551 text 2
+          552 strong
+            553 text Local Food
+          555 text Tastes of the desert
+        556 link 03 Crafts Make-and-take workshops
+          557 text 0
+          558 text 3
+          559 strong
+            560 text Crafts
+          562 text Make-and-take workshops
+      563 region A land with stories to tell.
+        564 generic
+          565 image Oasis Story House
+          566 text Liwa Oasis
+        567 paragraph
+          568 text ROOTED IN HERITAGE
+        569 heading A land with stories to tell.
+          570 text A land with 
+          571 emphasis
+            572 text stories to tell.
+        573 paragraph
+          574 text Spend time with fictional cultural hosts and the living stories, patterns and memories of the region.
+        575 paragraph
+          576 text Oasis Story House is a fictional cultural host imagined for visitors who want to spend time with the landscape. Its programme is built around listening: to oral histories, to the wind through palms and to the details of a place.
+        577 link Explore heritage
+      579 region Every discovery becomes part of your journey.
+        580 paragraph
+          581 text MY LIWA PASS
+        582 heading Every discovery becomes part of your journey.
+          583 text Every discovery becomes part of 
+          584 emphasis
+            585 text your journey.
+        586 paragraph
+          587 text Sign in, check in at an eligible published location and follow your server-recorded progress in My Pass. Current static QR codes do not independently verify physical presence.
+        588 link Open My Pass
+        590 text LIWA PASS
+        591 text YOUR JOURNEY
+        592 strong
+          593 text 0
+        594 text Liwa Points
+        595 text Sign in to track discoveries
+        596 text 400
+        597 text  to next reward
+        599 text 01
+        600 text Discover
+        602 text 02
+        603 text Visit
+        605 text 03
+        606 text Scan
+        608 text 04
+        609 text Collect
+      610 region Explore by category
+        611 paragraph
+          612 text Start with what calls you
+        613 heading Explore by category
+        615 generic
+          616 link Farms & Dates
+          618 link Local Food
+          620 link Heritage
+          622 link Crafts
+          624 link Experiences
+      626 generic
+        627 paragraph
+          628 text Meet the makers
+        629 heading Featured producers
+        631 article
+          634 text Demo content
+          635 paragraph
+            636 text Dates & Farms
+          637 heading Palm & Pearl Dates
+            638 link Palm & Pearl Dates
+              639 generic
+          641 paragraph
+            642 text A fictional family grove sharing harvest traditions and small-batch date syrup.
+          643 text Liwa Oasis
+        644 article
+          647 text Demo content
+          648 paragraph
+            649 text Food
+          650 heading The Dune Table
+            651 link The Dune Table
+              652 generic
+          654 paragraph
+            655 text A fictional kitchen bringing desert ingredients into warm, generous home cooking.
+          656 text Madinat Zayed
+        657 article
+          660 text Demo content
+          661 paragraph
+            662 text Crafts
+          663 heading Sadu Lines Studio
+            664 link Sadu Lines Studio
+              665 generic
+          667 paragraph
+            668 text A fictional weaving studio exploring bold lines, patient hands and local patterns.
+          669 text Ghayathi
+        670 link See all producers
+      672 sectionfooter
+        673 link Liwa Pass home
+          674 text Liwa Pass
+        675 paragraph
+          676 text A visitor-to-opportunity platform for Al Dhafra
+        677 navigation Footer navigation
+          678 link Explore
+          680 link Producers
+          682 link Experiences
+          684 link Map
+          686 link Scan
+          688 link My Pass
+          690 link Profile
+          692 link About
+        694 text © 
+        695 text 2026
+        696 text  
+        697 text Liwa Pass
+        698 text All places and partners shown here are fictional demo content.
+    700 navigation Main
+      701 button Explore — open navigation, Secondary actions: Expand
+        702 text Explore
+419 AXWebArea
+              703 generic
+ERROR SCRIPT_FAILED
+{"control":{"documentRevision":"rev_824cb04b-2889-4b45-9170-f4fadab489ef","error":{"code":"SCRIPT_FAILED","retryable":false},"requiresSnapshot":true,"status":"error","tabId":"tab_9bdf979a-7424-4510-83e1-7236aa35ca9f"},"kind":"error","schema":"manus.browser/v1","warnings":["Read-only callback failed; check the expression and guard absent or redacted values."]}
+Post-cell AX evidence (untrusted page content; execution status unchanged):
+Browser tab: tab_9bdf979a-7424-4510-83e1-7236aa35ca9f, Title: "Liwa Pass · Explore Al Dhafra", URL: "https://liwapass.vercel.app/".
+416 AXWebArea Liwa Pass · Explore Al Dhafra
+  417 element BEYOND THE KNOWN
+    420 main
+      421 sectionheader
+        422 link Liwa Pass home
+          423 text Liwa Pass
+        425 button Change theme, Secondary actions: Expand
+        426 button Switch to right-to-left layout, pressed: false
+          427 text ع
+      428 region BEYOND THE KNOWN
+        430 generic
+          431 text Al Dhafra, Abu Dhabi
+          432 text A LIVING LANDSCAPE
+          433 heading BEYOND THE KNOWN
+            434 text BEYOND THE
+            435 text KNOWN
+          436 paragraph
+            437 text Meet the people, places and stories behind the region.
+          438 search
+            439 LabelText Search producers, products or experiences
+            441 text field Search producers, products or experiences
+            442 button Explore
+      444 region A different side of the UAE.
+        445 generic
+          446 paragraph
+            447 text WELCOME TO AL DHAFRA
+          448 heading A different side of the UAE.
+          450 paragraph
+            451 text Liwa Pass helps you discover destinations, experiences, local places and quests across Al Dhafra—connecting the open landscape with the people and stories that make it worth exploring.
+          452 link Start exploring
+      454 region Places worth getting lost in.
+        455 paragraph
+          456 text FIND YOUR NEXT DISCOVERY
+        457 heading Places worth getting lost in.
+        459 link Palm & Pearl Dates Demo content Liwa Oasis Palm & Pearl Dates A fictional family grove sharing harvest traditions and small-batch date syrup.
+          460 image Palm & Pearl Dates
+          461 generic
+            462 text Demo content
+            463 text Liwa Oasis
+            464 heading Palm & Pearl Dates
+            466 paragraph
+              467 text A fictional family grove sharing harvest traditions and small-batch date syrup.
+        468 link The Dune Table Demo content Madinat Zayed The Dune Table A fictional kitchen bringing desert ingredients into warm, generous home cooking.
+          469 image The Dune Table
+          470 generic
+            471 text Demo content
+            472 text Madinat Zayed
+            473 heading The Dune Table
+            475 paragraph
+              476 text A fictional kitchen bringing desert ingredients into warm, generous home cooking.
+        477 link Sadu Lines Studio Demo content Ghayathi Sadu Lines Studio A fictional weaving studio exploring bold lines, patient hands and local patterns.
+          478 image Sadu Lines Studio
+          479 generic
+            480 text Demo content
+            481 text Ghayathi
+            482 heading Sadu Lines Studio
+            484 paragraph
+              485 text A fictional weaving studio exploring bold lines, patient hands and local patterns.
+        486 link Sand & Salt Provisions Demo content Ruwais Sand & Salt Provisions A fictional pantry label pairing regional ingredients with thoughtful everyday goods.
+          487 image Sand & Salt Provisions
+          488 generic
+            489 text Demo content
+            490 text Ruwais
+            491 heading Sand & Salt Provisions
+            493 paragraph
+              494 text A fictional pantry label pairing regional ingredients with thoughtful everyday goods.
+      495 region Find your way through Al Dhafra.
+        496 paragraph
+          497 text FOLLOW THE LANDSCAPE
+        498 heading Find your way through Al Dhafra.
+        500 paragraph
+          501 text See where the places, makers and experiences sit across the region, then choose your next stop.
+        502 link Open the exploration map
+        505 link Open the Liwa Pass exploration map
+          506 text Explore the map
+      507 region Don't just visit. Experience it.
+        508 paragraph
+          509 text MORE THAN A DESTINATION
+        510 heading Don't just visit. Experience it.
+          511 text Don't just visit. 
+          512 emphasis
+            513 text Experience it.
+        514 paragraph
+          515 text Choose a slower way into the region through the experiences already gathered by Liwa Pass.
+        516 link Sunrise among the palms FEATURED EXPERIENCE Sunrise among the palms A fictional early-morning walk through an oasis landscape.
+          517 image Sunrise among the palms
+          518 text FEATURED EXPERIENCE
+          519 strong
+            520 text Sunrise among the palms
+          521 text A fictional early-morning walk through an oasis landscape.
+        522 link Stories of the desert EXPERIENCE Stories of the desert A fictional fireside gathering for oral history and local memory.
+          523 image Stories of the desert
+          524 text EXPERIENCE
+          525 strong
+            526 text Stories of the desert
+          527 text A fictional fireside gathering for oral history and local memory.
+        528 paragraph
+          529 text HOSTED LOCALLY
+        530 link A morning in the grove Palm & Pearl Dates · Liwa Oasis
+          531 strong
+            532 text A morning in the grove
+          533 text Palm & Pearl Dates
+          534 text  · 
+          535 text Liwa Oasis
+        536 paragraph
+          537 text QUESTS TO FOLLOW
+        538 heading Let the landscape lead you.
+        540 paragraph
+          541 text Follow a category into its existing places, stories and local paths.
+        542 link 01 Farms & Dates Palm-lined harvest trails
+          543 text 0
+          544 text 1
+          545 strong
+            546 text Farms & Dates
+          548 text Palm-lined harvest trails
+        549 link 02 Local Food Tastes of the desert
+          550 text 0
+          551 text 2
+          552 strong
+            553 text Local Food
+          555 text Tastes of the desert
+        556 link 03 Crafts Make-and-take workshops
+          557 text 0
+          558 text 3
+          559 strong
+            560 text Crafts
+          562 text Make-and-take workshops
+      563 region A land with stories to tell.
+        564 generic
+          565 image Oasis Story House
+          566 text Liwa Oasis
+        567 paragraph
+          568 text ROOTED IN HERITAGE
+        569 heading A land with stories to tell.
+          570 text A land with 
+          571 emphasis
+            572 text stories to tell.
+        573 paragraph
+          574 text Spend time with fictional cultural hosts and the living stories, patterns and memories of the region.
+        575 paragraph
+          576 text Oasis Story House is a fictional cultural host imagined for visitors who want to spend time with the landscape. Its programme is built around listening: to oral histories, to the wind through palms and to the details of a place.
+        577 link Explore heritage
+      579 region Every discovery becomes part of your journey.
+        580 paragraph
+          581 text MY LIWA PASS
+        582 heading Every discovery becomes part of your journey.
+          583 text Every discovery becomes part of 
+          584 emphasis
+            585 text your journey.
+        586 paragraph
+          587 text Sign in, check in at an eligible published location and follow your server-recorded progress in My Pass. Current static QR codes do not independently verify physical presence.
+        588 link Open My Pass
+        590 text LIWA PASS
+        591 text YOUR JOURNEY
+        592 strong
+          593 text 0
+        594 text Liwa Points
+        595 text Sign in to track discoveries
+        596 text 400
+        597 text  to next reward
+        599 text 01
+        600 text Discover
+        602 text 02
+        603 text Visit
+        605 text 03
+        606 text Scan
+        608 text 04
+        609 text Collect
+      610 region Explore by category
+        611 paragraph
+
+[AX evidence truncated; observe before using undisplayed targets.]
+Screenshot reference: {"path":"C:\\Users\\ABDURR~2\\AppData\\Local\\Temp\\manus-browser-artifacts-dzo139\\screenshot-iOI3XJ\\Liwa Pass · Explore Al Dhafra.png","mimeType":"image/png"}

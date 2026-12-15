@@ -18,6 +18,7 @@ import NotFound from "@/pages/NotFound";
 
 const Admin = lazy(() => import("@/pages/admin/AdminApp"));
 const Scan = lazy(() => import("@/pages/Scan"));
+const Business = lazy(() => import("@/business/BusinessApp"));
 
 function Splash() {
   return <div className="min-h-screen" style={{ background: "var(--background)" }} aria-busy="true" />;
@@ -32,6 +33,7 @@ export default function App() {
       <SmoothScroll>
         <Routes>
           <Route path="/admin/*" element={<Suspense fallback={<Splash />}><Admin /></Suspense>} />
+          <Route path="/business/*" element={<Suspense fallback={<Splash />}><Business /></Suspense>} />
           <Route element={<SiteLayout />}>
             <Route index element={<Home />} />
             <Route path="producers" element={<Producers />} />

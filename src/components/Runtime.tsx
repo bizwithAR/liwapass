@@ -66,7 +66,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 export function AppearanceAttributes() {
   const { appearance, effects, site } = useConfig();
   const { pathname } = useLocation();
-  const isAdmin = pathname.startsWith("/admin");
+  const isAdmin = pathname.startsWith("/admin") || pathname.startsWith("/business");
 
   useEffect(() => {
     const root = document.documentElement;

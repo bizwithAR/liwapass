@@ -1,4 +1,4 @@
-import type { SiteConfig } from "@/config/types";
+import type { Reward, SiteConfig } from "@/config/types";
 import type { CheckIn } from "./checkins";
 import { getSupabase } from "./supabase";
 
@@ -14,7 +14,7 @@ export type PassData = { checkIns: CheckIn[]; transactions: PointsActivity[]; to
 export async function loadPassData(userId: string, config: SiteConfig): Promise<PassData> {
   const sb = await getSupabase();
   const [checkInResult, transactionResult, redemptionResult] = await Promise.all([
-    sb.from("check_ins").select("id,location_id,checked_in_at").eq("user_id", userId)
+    sb.from("check_ins").select("id,location_id,checked_in_at,business_id").eq("user_id", userId)
       .order("checked_in_at", { ascending: false }).limit(100),
     sb.from("points_transactions").select("id,points,reason,check_in_id,redemption_id,created_at")
       .eq("user_id", userId).order("created_at", { ascending: false }).limit(200),
@@ -26,11 +26,21 @@ export async function loadPassData(userId: string, config: SiteConfig): Promise<
 
   const locations = new Map(config.producers.map((producer) => [producer.id, producer]));
   const checkInRows = checkInResult.data ?? [];
+  // Older partner check-ins store a location UUID; newer rows may use biz:<business id>.
+  const partnerIdFor = (row: (typeof checkInRows)[number]) => row.business_id
+    ? String(row.business_id)
+    : String(row.location_id).startsWith("biz:") ? String(row.location_id).slice(4) : "";
+  const partnerIds = [...new Set(checkInRows.map(partnerIdFor).filter(Boolean))];
+  const partners = new Map<string, { name: string; location: string }>();
+  if (partnerIds.length) {
+    const { data: bizRows } = await sb.from("public_businesses").select("id,name,area,emirate").in("id", partnerIds);
+    (bizRows ?? []).forEach((b) => partners.set(b.id as string, { name: b.name as string, location: [b.area, b.emirate].filter(Boolean).join(", ") }));
+  }
   const checkInById = new Map(checkInRows.map((row) => [row.id, row]));
   const checkInPoints = new Map<string, number>();
   const redemptionNames = new Map((redemptionResult.data ?? []).map((row) => {
     const reward = config.rewards.find((item) => item.id === row.reward_id);
-    return [row.id, reward ? `Reward · ${reward.title}` : "Reward redemption"] as const;
+    return [row.id, reward ? `Reward · ${reward.title}` : "Partner reward redemption"] as const;
   }));
   const transactions = (transactionResult.data ?? []).map((row) => {
     let description: string;
@@ -38,7 +48,8 @@ export async function loadPassData(userId: string, config: SiteConfig): Promise<
       if (row.check_in_id) checkInPoints.set(row.check_in_id, row.points);
       const checkIn = row.check_in_id ? checkInById.get(row.check_in_id) : undefined;
       const producer = checkIn ? locations.get(checkIn.location_id) : undefined;
-      description = producer ? `Check-in · ${producer.name}` : "Check-in";
+      const partner = checkIn ? partners.get(partnerIdFor(checkIn)) : undefined;
+      description = producer ? `Check-in · ${producer.name}` : partner ? `Check-in · ${partner.name}` : "Check-in";
     } else {
       description = row.redemption_id ? redemptionNames.get(row.redemption_id) ?? "Reward redemption" : "Reward redemption";
     }
@@ -52,7 +63,20 @@ export async function loadPassData(userId: string, config: SiteConfig): Promise<
   });
   const checkIns = checkInRows.flatMap((row) => {
     const producer = locations.get(row.location_id);
-    if (!producer) return [];
+    if (!producer) {
+      const businessId = partnerIdFor(row);
+      const partner = businessId ? partners.get(businessId) : undefined;
+      if (!partner) return [];
+      return [{
+        id: row.id,
+        producerId: `biz:${businessId}`,
+        producerSlug: "",
+        producerName: partner.name,
+        location: partner.location,
+        checkedInAt: row.checked_in_at,
+        points: checkInPoints.get(row.id) ?? 0,
+      } satisfies CheckIn];
+    }
     return [{
       id: row.id,
       producerId: producer.id,
@@ -92,4 +116,37 @@ export async function redeemSecureReward(rewardId: string) {
   const row = Array.isArray(data) ? data[0] : data;
   if (!row?.redemption_id || typeof row.points_spent !== "number") throw new Error("The redemption was not confirmed by the server.");
   return { id: row.redemption_id as string, points: row.points_spent as number, status: row.redemption_status as string };
+}
+
+/* ---------------- Partner businesses (managed in the /business portal) ---------------- */
+
+export async function lookupBusinessByToken(token: string) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.rpc("lookup_business_by_token", { p_token: token });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.business_id) return null;
+  return { id: row.business_id as string, name: row.name as string, location: [row.area, row.emirate].filter(Boolean).join(", ") };
+}
+
+export async function recordBusinessCheckIn(token: string) {
+  const sb = await getSupabase();
+  const { data, error } = await sb.rpc("record_business_check_in", { p_token: token });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.check_in_id || typeof row.points_awarded !== "number") throw new Error("The check-in was not confirmed by the server.");
+  return { id: row.check_in_id as string, points: row.points_awarded as number, checkedInAt: row.checked_in_at as string };
+}
+
+/** Active partner rewards, shaped like the site's own rewards so the Pass page can list them together. */
+export async function loadPartnerRewards(): Promise<Reward[]> {
+  const sb = await getSupabase();
+  const { data, error } = await sb.from("public_business_rewards").select("id,name,description,points_required,business_name").order("points_required");
+  if (error) return [];
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    title: `${r.name as string} · ${r.business_name as string}`,
+    description: (r.description as string | null) ?? "",
+    points: r.points_required as number,
+  }));
 }
