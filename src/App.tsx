@@ -6,6 +6,7 @@ import { useConfigStore } from "@/config/store";
 import Home from "@/pages/Home";
 import Producers from "@/pages/Producers";
 import ProducerDetail from "@/pages/ProducerDetail";
+import PartnerBusinessDetail from "@/pages/PartnerBusinessDetail";
 import { CategoriesIndex, CategoryDetail } from "@/pages/Categories";
 import SearchPage from "@/pages/Search";
 import Experiences from "@/pages/Experiences";
@@ -38,6 +39,7 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="producers" element={<Producers />} />
             <Route path="producers/:slug" element={<ProducerDetail />} />
+            <Route path="businesses/:id" element={<PartnerBusinessDetail />} />
             <Route path="categories" element={<CategoriesIndex />} />
             <Route path="categories/:slug" element={<CategoryDetail />} />
             <Route path="search" element={<SearchPage />} />

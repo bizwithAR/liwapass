@@ -6,13 +6,15 @@ import { Badge, EmptyState } from "@/components/ui/bits";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { useConfig } from "@/config/store";
 import { matchesQuery, typeLabel, usePublishedProducers } from "@/lib/selectors";
+import { businessLocation, businessTypeKey, excludeProducerNameDuplicates, refreshPublicBusinesses, usePublicBusinesses } from "@/lib/publicBusinesses";
 
-type Result = { id: string; kind: "producer" | "product"; title: string; category: string; description: string; location: string; image: string; slug: string; producerName: string; tone: string };
+type Result = { id: string; kind: "producer" | "product" | "business"; title: string; category: string; description: string; location: string; image: string; slug: string; producerName: string; tone: string };
 
 export default function SearchPage() {
   const config = useConfig();
   const copy = config.pages["search"]!;
   const producers = usePublishedProducers();
+  const businessFeed = usePublicBusinesses();
   const [sp] = useSearchParams();
   const navigate = useNavigate();
   const q = sp.get("q") ?? "";
@@ -32,8 +34,17 @@ export default function SearchPage() {
         if (matchesQuery(query, x.name, x.description, p.name, p.location))
           out.push({ id: `x-${p.id}-${x.id}`, kind: "product", title: x.name, category: typeLabel(config, p.typeKey), description: x.description, location: p.location, image: x.image, slug: p.slug, producerName: p.name, tone: p.tone });
     }
+    for (const business of excludeProducerNameDuplicates(businessFeed.businesses, producers.map((producer) => producer.name))) {
+      const typeKey = businessTypeKey(business.category, config.types);
+      if (cat && (!typeKey || !cat.typeKeys.includes(typeKey))) continue;
+      const location = businessLocation(business);
+      const description = business.short_description || business.description || "";
+      if (matchesQuery(query, business.name, business.category ?? "", description, location)) {
+        out.push({ id: `b-${business.id}`, kind: "business", title: business.name, category: business.category || "Local business", description, location, image: business.cover_image_url || business.logo_url || "", slug: business.id, producerName: "", tone: "" });
+      }
+    }
     return out;
-  }, [producers, query, filter, config]);
+  }, [producers, businessFeed.businesses, query, filter, config]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -73,6 +84,7 @@ export default function SearchPage() {
           <strong className="text-primary">{results.length}</strong> {results.length === 1 ? "result" : "results"}
           {query ? <> for <strong className="text-primary">“{query}”</strong></> : null}
         </p>
+        {businessFeed.error ? <p role="status" className="mt-2 text-xs text-muted-foreground">Partner listings are temporarily unavailable. <button type="button" className="link-underline" onClick={() => void refreshPublicBusinesses(true)}>Retry</button></p> : null}
 
         {results.length ? (
           <div className="mt-5 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
@@ -80,12 +92,12 @@ export default function SearchPage() {
               <article key={r.id} className="group relative overflow-hidden rounded-[var(--radius-4)] border border-border bg-card shadow-[var(--shadow-card)] lift">
                 <div className="relative h-48 overflow-hidden bg-secondary">
                   <SafeImage src={r.image} tone={r.tone} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
-                  <div className="absolute start-4 top-4"><Badge variant={r.kind === "product" ? "soft" : "reward"}>{r.kind === "product" ? "Product" : "Producer"}</Badge></div>
+                  <div className="absolute start-4 top-4"><Badge variant={r.kind === "product" ? "soft" : "reward"}>{r.kind === "product" ? "Product" : r.kind === "business" ? "Local business" : "Producer"}</Badge></div>
                 </div>
                 <div className="p-5">
                   <p className="text-xs font-bold text-accent2">{r.category}</p>
                   <h2 className="mt-1.5 text-xl font-semibold text-primary">
-                    <Link to={`/producers/${r.slug}`} className="no-underline after:absolute after:inset-0 after:content-['']">{r.title}</Link>
+                          <Link to={r.kind === "business" ? `/businesses/${r.slug}` : `/producers/${r.slug}`} className="no-underline after:absolute after:inset-0 after:content-['']">{r.title}</Link>
                   </h2>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">{r.description}</p>
                   <div className="mt-4 flex items-center justify-between gap-3 text-xs text-muted-foreground">

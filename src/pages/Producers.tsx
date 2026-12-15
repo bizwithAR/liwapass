@@ -2,13 +2,16 @@ import { useMemo, useState } from "react";
 import { Filter, Search, Sparkles } from "lucide-react";
 import { Page, ProducerCard } from "@/components/Page";
 import { EmptyState } from "@/components/ui/bits";
+import { PartnerBusinessCard } from "@/components/PartnerBusinessCard";
 import { useConfig } from "@/config/store";
 import { matchesQuery, usePublishedProducers } from "@/lib/selectors";
+import { businessLocation, businessTypeKey, excludeProducerNameDuplicates, refreshPublicBusinesses, usePublicBusinesses } from "@/lib/publicBusinesses";
 
 export default function Producers() {
   const { pages, types, site } = useConfig();
   const copy = pages["producers"]!;
   const producers = usePublishedProducers();
+  const feed = usePublicBusinesses();
   const [query, setQuery] = useState("");
   const [type, setType] = useState("all");
 
@@ -16,6 +19,11 @@ export default function Producers() {
     () => producers.filter((p) => (type === "all" || p.typeKey === type) && matchesQuery(query, p.name, p.description, p.location, ...p.products.map((x) => x.name))),
     [producers, query, type],
   );
+  const partnerList = useMemo(() => excludeProducerNameDuplicates(feed.businesses, producers.map((producer) => producer.name)).filter((business) => {
+    const businessType = businessTypeKey(business.category, types);
+    return (type === "all" || businessType === type)
+      && matchesQuery(query, business.name, business.category ?? "", business.short_description ?? "", business.description ?? "", businessLocation(business));
+  }), [feed.businesses, producers, query, type, types]);
 
   return (
     <Page title="Producers">
@@ -65,6 +73,16 @@ export default function Producers() {
             </EmptyState>
           </div>
         )}
+
+        <section className="mt-14" aria-labelledby="partners-heading">
+          <div className="flex items-end justify-between gap-4">
+            <div><p className="eyebrow">Local businesses</p><h2 id="partners-heading" className="mt-2 text-2xl font-semibold text-primary">Liwa Pass partners</h2></div>
+            {feed.status === "ready" ? <span className="text-xs font-semibold text-muted-foreground">{partnerList.length} found</span> : null}
+          </div>
+          {feed.status === "loading" && !feed.businesses.length ? <p className="mt-5 text-sm text-muted-foreground" aria-live="polite">Loading local businesses…</p> : null}
+          {feed.status === "error" ? <div className="mt-5 rounded-[var(--radius-3)] border border-border bg-card px-5 py-4 text-sm text-muted-foreground"><p>Local business listings are temporarily unavailable. Existing producers remain available.</p><button type="button" className="link-underline mt-2" onClick={() => void refreshPublicBusinesses(true)}>Try again</button></div> : null}
+          {partnerList.length ? <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{partnerList.map((business) => <PartnerBusinessCard key={business.id} business={business} />)}</div> : feed.status === "ready" ? <p className="mt-5 text-sm text-muted-foreground">No matching local business partners.</p> : null}
+        </section>
       </section>
     </Page>
   );

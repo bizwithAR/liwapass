@@ -3,16 +3,20 @@ import { useMemo, useState } from "react";
 import { ArrowUpRight, CalendarDays, Footprints, MapPin, Search as SearchIcon } from "lucide-react";
 import { BackLink, Page, ProducerCard } from "@/components/Page";
 import { Button } from "@/components/ui/Button";
+import { PartnerBusinessCard } from "@/components/PartnerBusinessCard";
 import { DemoBadge, EmptyState } from "@/components/ui/bits";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { useConfig } from "@/config/store";
 import { categoryImage, matchesQuery, producersForCategory, usePublishedProducers } from "@/lib/selectors";
 import { cn } from "@/lib/utils";
+import { businessLocation, businessTypeKey, excludeProducerNameDuplicates, refreshPublicBusinesses, usePublicBusinesses } from "@/lib/publicBusinesses";
 
 export function CategoriesIndex() {
-  const { categories, pages } = useConfig();
+  const { categories, pages, types } = useConfig();
   const copy = pages["categories"]!;
   const producers = usePublishedProducers();
+  const businessFeed = usePublicBusinesses();
+  const generalBusinesses = businessFeed.businesses.filter((business) => !businessTypeKey(business.category, types));
   return (
     <Page title="Categories">
       <section className="mx-auto max-w-7xl px-5 pb-16 pt-6 sm:px-8 sm:pt-10 lg:px-10 lg:pb-24">
@@ -46,6 +50,14 @@ export function CategoriesIndex() {
             </Link>
           ))}
         </div>
+        {generalBusinesses.length || businessFeed.status === "loading" || businessFeed.status === "error" ? (
+          <section className="mt-14" aria-labelledby="general-businesses-heading">
+            <p className="eyebrow">Local businesses</p><h2 id="general-businesses-heading" className="mt-2 text-2xl font-semibold text-primary">More local businesses</h2>
+            {businessFeed.status === "loading" && !businessFeed.businesses.length ? <p className="mt-4 text-sm text-muted-foreground">Loading local businesses…</p> : null}
+            {businessFeed.status === "error" ? <p role="status" className="mt-4 text-sm text-muted-foreground">Local business listings are unavailable. <button type="button" className="link-underline" onClick={() => void refreshPublicBusinesses(true)}>Try again</button></p> : null}
+            {generalBusinesses.length ? <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{generalBusinesses.map((business) => <PartnerBusinessCard key={business.id} business={business} />)}</div> : null}
+          </section>
+        ) : null}
       </section>
     </Page>
   );
@@ -54,8 +66,9 @@ export function CategoriesIndex() {
 export function CategoryDetail() {
   const { slug } = useParams();
   const [sp] = useSearchParams();
-  const { categories } = useConfig();
+  const { categories, types } = useConfig();
   const all = usePublishedProducers();
+  const businessFeed = usePublicBusinesses();
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"featured" | "name" | "location">("featured");
 
@@ -69,6 +82,14 @@ export function CategoryDetail() {
     const base = producersForCategory(category, all).filter((p) => matchesQuery(query, p.name, p.description, p.location, ...p.products.map((x) => `${x.name} ${x.description}`)));
     return [...base].sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : sort === "location" ? a.location.localeCompare(b.location) : 0));
   }, [category, all, query, sort]);
+  const partners = useMemo(() => {
+    if (!category) return [];
+    return excludeProducerNameDuplicates(businessFeed.businesses, all.map((producer) => producer.name)).filter((business) => {
+      const typeKey = businessTypeKey(business.category, types);
+      return Boolean(typeKey && category.typeKeys.includes(typeKey))
+        && matchesQuery(query, business.name, business.category ?? "", business.short_description ?? "", business.description ?? "", businessLocation(business));
+    });
+  }, [category, businessFeed.businesses, all, types, query]);
 
   if (!category) {
     return (
@@ -134,6 +155,15 @@ export function CategoryDetail() {
             <div className="mt-5"><EmptyState icon={<MapPin className="h-6 w-6" />} title="No matching producers" text="Try a different search term." /></div>
           )}
         </div>
+
+        {partners.length || businessFeed.status === "loading" || businessFeed.status === "error" ? (
+          <section className="mt-12" aria-labelledby="category-partners-heading">
+            <div className="flex items-end justify-between gap-4"><div><p className="eyebrow">Local businesses</p><h2 id="category-partners-heading" className="mt-2 text-2xl font-semibold text-primary">Liwa Pass partners</h2></div><span className="text-xs font-semibold text-muted-foreground">{partners.length} found</span></div>
+            {businessFeed.status === "loading" && !businessFeed.businesses.length ? <p className="mt-4 text-sm text-muted-foreground">Loading local businesses…</p> : null}
+            {businessFeed.status === "error" ? <p role="status" className="mt-4 text-sm text-muted-foreground">Partner listings are unavailable. <button type="button" className="link-underline" onClick={() => void refreshPublicBusinesses(true)}>Try again</button></p> : null}
+            {partners.length ? <div className="mt-5 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{partners.map((business) => <PartnerBusinessCard key={business.id} business={business} />)}</div> : null}
+          </section>
+        ) : null}
 
         <div className="mt-14">
           <h2 className="text-2xl font-semibold text-primary">Available products</h2>
