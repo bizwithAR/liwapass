@@ -28,6 +28,7 @@ export type Business = {
   logo_url: string | null;
   cover_image_url: string | null;
   status: "active" | "suspended";
+  is_listed: boolean;
   business_locations: BusinessLocation[];
   business_checkin_codes: BusinessCheckinCode[];
 };

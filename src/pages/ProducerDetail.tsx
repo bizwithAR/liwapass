@@ -7,6 +7,7 @@ import { DemoBadge } from "@/components/ui/bits";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { useConfig } from "@/config/store";
 import { typeLabel } from "@/lib/selectors";
+import { SavedDiscoveryButton } from "@/components/SavedDiscoveryButton";
 
 export default function ProducerDetail() {
   const config = useConfig();
@@ -40,6 +41,7 @@ export default function ProducerDetail() {
           <div className="relative h-72 sm:h-80 lg:h-[28rem]">
             <SafeImage quiet src={producer.image} tone={producer.tone} loading="eager" className="absolute inset-0 h-full w-full object-cover opacity-70" />
             <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/40 to-primary/5" />
+            <div className="absolute end-5 top-5 z-20"><SavedDiscoveryButton type="destination" itemId={`producer:${producer.id}`} name={producer.name} /></div>
             <div className="absolute inset-x-5 bottom-6 flex items-end gap-4 sm:inset-x-10 sm:bottom-10">
               <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4 border-white/25 bg-secondary shadow-lg sm:h-28 sm:w-28 sm:rounded-3xl">
                 <SafeImage src={producer.logoImage} tone={producer.tone} loading="eager" className="h-full w-full object-cover" />
@@ -114,6 +116,7 @@ export default function ProducerDetail() {
                         <h3 className="font-semibold text-primary">{x.title}</h3>
                         <p className="mt-1 text-sm leading-6 text-muted-foreground">{x.description}</p>
                       </div>
+                      <SavedDiscoveryButton type="experience" itemId={`producer:${producer.id}:${x.id}`} name={x.title} className="border-border bg-card shadow-sm" />
                       <ArrowUpRight className="mt-1 h-5 w-5 shrink-0 text-accent" />
                     </div>
                   ))}

@@ -7,8 +7,9 @@ import { SafeImage } from "@/components/ui/SafeImage";
 import { useConfig } from "@/config/store";
 import { matchesQuery, typeLabel, usePublishedProducers } from "@/lib/selectors";
 import { businessLocation, businessTypeKey, excludeProducerNameDuplicates, refreshPublicBusinesses, usePublicBusinesses } from "@/lib/publicBusinesses";
+import { SavedDiscoveryButton } from "@/components/SavedDiscoveryButton";
 
-type Result = { id: string; kind: "producer" | "product" | "business"; title: string; category: string; description: string; location: string; image: string; slug: string; producerName: string; tone: string };
+type Result = { id: string; kind: "producer" | "product" | "business"; title: string; category: string; description: string; location: string; image: string; slug: string; producerName: string; tone: string; saveType: "destination" | "business" | null; saveId: string };
 
 export default function SearchPage() {
   const config = useConfig();
@@ -29,10 +30,10 @@ export default function SearchPage() {
     for (const p of producers) {
       if (!inCat(p.typeKey)) continue;
       if (matchesQuery(query, p.name, typeLabel(config, p.typeKey), p.description, p.location))
-        out.push({ id: `p-${p.id}`, kind: "producer", title: p.name, category: typeLabel(config, p.typeKey), description: p.description, location: p.location, image: p.image, slug: p.slug, producerName: p.name, tone: p.tone });
+        out.push({ id: `p-${p.id}`, kind: "producer", title: p.name, category: typeLabel(config, p.typeKey), description: p.description, location: p.location, image: p.image, slug: p.slug, producerName: p.name, tone: p.tone, saveType: "destination", saveId: p.id });
       for (const x of p.products)
         if (matchesQuery(query, x.name, x.description, p.name, p.location))
-          out.push({ id: `x-${p.id}-${x.id}`, kind: "product", title: x.name, category: typeLabel(config, p.typeKey), description: x.description, location: p.location, image: x.image, slug: p.slug, producerName: p.name, tone: p.tone });
+          out.push({ id: `x-${p.id}-${x.id}`, kind: "product", title: x.name, category: typeLabel(config, p.typeKey), description: x.description, location: p.location, image: x.image, slug: p.slug, producerName: p.name, tone: p.tone, saveType: null, saveId: "" });
     }
     for (const business of excludeProducerNameDuplicates(businessFeed.businesses, producers.map((producer) => producer.name))) {
       const typeKey = businessTypeKey(business.category, config.types);
@@ -40,7 +41,7 @@ export default function SearchPage() {
       const location = businessLocation(business);
       const description = business.short_description || business.description || "";
       if (matchesQuery(query, business.name, business.category ?? "", description, location)) {
-        out.push({ id: `b-${business.id}`, kind: "business", title: business.name, category: business.category || "Local business", description, location, image: business.cover_image_url || business.logo_url || "", slug: business.id, producerName: "", tone: "" });
+        out.push({ id: `b-${business.id}`, kind: "business", title: business.name, category: business.category || "Local business", description, location, image: business.cover_image_url || business.logo_url || "", slug: business.id, producerName: "", tone: "", saveType: "business", saveId: business.id });
       }
     }
     return out;
@@ -93,6 +94,7 @@ export default function SearchPage() {
                 <div className="relative h-48 overflow-hidden bg-secondary">
                   <SafeImage src={r.image} tone={r.tone} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
                   <div className="absolute start-4 top-4"><Badge variant={r.kind === "product" ? "soft" : "reward"}>{r.kind === "product" ? "Product" : r.kind === "business" ? "Local business" : "Producer"}</Badge></div>
+                  {r.saveType ? <div className="absolute end-4 top-4 z-20"><SavedDiscoveryButton type={r.saveType} itemId={r.saveId} name={r.title} /></div> : null}
                 </div>
                 <div className="p-5">
                   <p className="text-xs font-bold text-accent2">{r.category}</p>

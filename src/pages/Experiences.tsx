@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight, Mountain } from "lucide-react";
 import { Page } from "@/components/Page";
 import { DemoBadge, EmptyState } from "@/components/ui/bits";
@@ -6,13 +7,21 @@ import { SafeImage } from "@/components/ui/SafeImage";
 import { Icon } from "@/components/icons";
 import { useConfig } from "@/config/store";
 import { usePublishedProducers } from "@/lib/selectors";
+import { SavedDiscoveryButton } from "@/components/SavedDiscoveryButton";
 
 export default function Experiences() {
   const { experiences, pages } = useConfig();
   const copy = pages["experiences"]!;
+  const { hash } = useLocation();
   const producers = usePublishedProducers();
   const featured = experiences.filter((e) => e.published);
   const hosted = producers.flatMap((p) => p.experiences.map((x) => ({ ...x, producer: p })));
+
+  useEffect(() => {
+    if (!hash) return;
+    const id = decodeURIComponent(hash.slice(1));
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [hash, featured.length]);
 
   return (
     <Page title="Experiences">
@@ -26,9 +35,10 @@ export default function Experiences() {
         {featured.length ? (
           <div className="mt-10 grid gap-5 lg:grid-cols-2">
             {featured.map((x) => (
-              <article key={x.id} className="group relative min-h-[300px] overflow-hidden rounded-[var(--radius-4)] bg-primary text-primary-foreground shadow-[var(--shadow-card)]">
+              <article key={x.id} id={`site-experience-${x.id}`} className="group relative min-h-[300px] scroll-mt-8 overflow-hidden rounded-[var(--radius-4)] bg-primary text-primary-foreground shadow-[var(--shadow-card)]">
                 <SafeImage quiet src={x.image} className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/45 to-transparent" />
+                <div className="absolute end-5 top-5 z-10"><SavedDiscoveryButton type="experience" itemId={`site:${x.id}`} name={x.title} /></div>
                 <div className="relative flex min-h-[300px] flex-col justify-end p-6 sm:p-8">
                   <span className="metal-surface mb-10 flex h-11 w-11 items-center justify-center rounded-full"><Icon name={x.icon} className="h-5 w-5" /></span>
                   <DemoBadge className="mb-3 self-start !bg-white/15 !text-white backdrop-blur-sm" />
@@ -44,14 +54,14 @@ export default function Experiences() {
         {hosted.length ? (
           <div className="mt-6 divide-y divide-border rounded-[var(--radius-4)] border border-border bg-card px-5 shadow-[var(--shadow-card)]">
             {hosted.map((x) => (
-              <Link key={`${x.producer.id}-${x.id}`} to={`/producers/${x.producer.slug}`} className="flex items-start justify-between gap-5 py-5 no-underline">
-                <div>
+              <div key={`${x.producer.id}-${x.id}`} className="flex items-start justify-between gap-5 py-5">
+                <Link to={`/producers/${x.producer.slug}`} className="min-w-0 flex-1 no-underline">
                   <h3 className="font-semibold text-primary">{x.title}</h3>
                   <p className="mt-1 text-sm leading-6 text-muted-foreground">{x.description}</p>
                   <p className="mt-2 text-xs font-bold text-accent2">{x.producer.name} · {x.producer.location}</p>
-                </div>
-                <ArrowUpRight className="mt-1 h-5 w-5 shrink-0 text-accent rtl:-scale-x-100" />
-              </Link>
+                </Link>
+                <SavedDiscoveryButton type="experience" itemId={`producer:${x.producer.id}:${x.id}`} name={x.title} className="border-border bg-card shadow-sm" />
+              </div>
             ))}
           </div>
         ) : (

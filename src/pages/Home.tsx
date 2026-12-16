@@ -12,6 +12,7 @@ import type { SiteConfig } from "@/config/types";
 import { usePublishedProducers } from "@/lib/selectors";
 import { useVisitorAuth } from "@/lib/visitorAuth";
 import { loadPassData } from "@/lib/visitorData";
+import { SavedDiscoveryButton } from "@/components/SavedDiscoveryButton";
 
 function CinematicHero({ home, site }: { home: SiteConfig["home"]; site: SiteConfig["site"] }) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -167,7 +168,8 @@ function HeroIntroduction() {
 
 function DestinationCard({ producer, variant }: { producer: SiteConfig["producers"][number]; variant: "featured" | "secondary" | "wide" }) {
   return (
-    <Link to={`/producers/${producer.slug}`} className={`destination-card destination-card--${variant} group`}>
+    <article className={`destination-card destination-card--${variant} group`}>
+      <Link to={`/producers/${producer.slug}`} className="absolute inset-0 z-0">
       <SafeImage src={producer.image} alt={producer.name} tone={producer.tone} quiet className="destination-card__image" />
       <div className="destination-card__shade" aria-hidden="true" />
       <div className="destination-card__content">
@@ -181,7 +183,9 @@ function DestinationCard({ producer, variant }: { producer: SiteConfig["producer
           <span className="destination-card__arrow" aria-hidden="true"><ArrowUpRight className="h-5 w-5 rtl:-scale-x-100" /></span>
         </div>
       </div>
-    </Link>
+      </Link>
+      <div className="absolute end-4 top-4 z-10"><SavedDiscoveryButton type="destination" itemId={`producer:${producer.id}`} name={producer.name} /></div>
+    </article>
   );
 }
 
@@ -269,26 +273,29 @@ function StageFourJourney({ config, experiences, categories, producers }: { conf
 
           <div className="stage4-experience-layout">
             {published[0] ? (
-              <Reveal className="stage4-experience-feature">
+              <Reveal className="stage4-experience-feature relative">
                 <Link to="/experiences" className="stage4-image-card">
                   <SafeImage quiet src={published[0].image} alt={published[0].title} className="stage4-image-card__image" />
                   <span className="stage4-image-card__shade" aria-hidden="true" />
                   <span className="stage4-image-card__content"><span className="stage4-card-icon"><Icon name={published[0].icon} className="h-5 w-5" /></span><span className="stage4-card-kicker">FEATURED EXPERIENCE</span><strong>{published[0].title}</strong><span>{published[0].detail}</span></span>
                   <span className="stage4-card-arrow" aria-hidden="true"><ArrowUpRight /></span>
                 </Link>
+                <div className="absolute end-5 top-5 z-20"><SavedDiscoveryButton type="experience" itemId={`site:${published[0].id}`} name={published[0].title} /></div>
               </Reveal>
             ) : null}
 
             <div className="stage4-experience-support">
               {published.slice(1, 3).map((experience) => (
-                <Reveal key={experience.id} className="stage4-support-card">
+                <Reveal key={experience.id} className="stage4-support-card relative">
                   <Link to="/experiences" className="stage4-support-card__link"><SafeImage quiet src={experience.image} alt={experience.title} className="stage4-support-card__image" /><span className="stage4-support-card__shade" aria-hidden="true" /><span className="stage4-support-card__content"><span className="stage4-card-kicker">EXPERIENCE</span><strong>{experience.title}</strong><span>{experience.detail}</span></span></Link>
+                  <div className="absolute end-4 top-4 z-20"><SavedDiscoveryButton type="experience" itemId={`site:${experience.id}`} name={experience.title} /></div>
                 </Reveal>
               ))}
               {hosted[0] ? (
-                <Reveal className="stage4-hosted-note">
+                <Reveal className="stage4-hosted-note relative">
                   <p className="stage4-card-kicker">HOSTED LOCALLY</p>
                   <Link to={`/producers/${hosted[0].producer.slug}`}><strong>{hosted[0].title}</strong><span>{hosted[0].producer.name} · {hosted[0].producer.location}</span><ArrowUpRight /></Link>
+                  <div className="absolute end-4 top-4 z-20"><SavedDiscoveryButton type="experience" itemId={`producer:${hosted[0].producer.id}:${hosted[0].id}`} name={hosted[0].title} /></div>
                 </Reveal>
               ) : null}
             </div>

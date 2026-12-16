@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link, useOutletContext } from "react-router-dom";
-import { LogIn, Sun, Coins, PackageCheck, QrCode, Gift, Receipt, Store } from "lucide-react";
+import { LogIn, Sun, Coins, PackageCheck, QrCode, Gift, Receipt, Store, Eye, EyeOff } from "lucide-react";
 import { supabase } from "../lib/client";
 import { Metric, Empty, Pill, fmt } from "../components/ui";
 import type { BusinessCheckin, BusinessOutletContext, BusinessRedemption } from "../types";
 
 export default function Dashboard() {
-  const { biz } = useOutletContext<BusinessOutletContext>();
+  const { biz, reload } = useOutletContext<BusinessOutletContext>();
   const [checkins, setCheckins] = useState<BusinessCheckin[]>([]);
   const [redemptions, setRedemptions] = useState<BusinessRedemption[]>([]);
   const [range, setRange] = useState(7);
   const [error, setError] = useState("");
+  const [listingBusy, setListingBusy] = useState(false);
+  const [listingError, setListingError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -42,10 +44,32 @@ export default function Dashboard() {
     ...checkins.slice(0, 6).map((row) => ({ title: "Check-in", at: row.created_at, ref: `#${row.id.slice(0, 8)}`, status: row.status })),
     ...redemptions.slice(0, 6).map((row) => ({ title: `Redemption: ${row.reward_name || "Reward"}`, at: row.redeemed_at, ref: `#${row.id.slice(0, 8)}`, status: row.status })),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 8);
+  const isListed = biz.is_listed !== false;
+
+  async function toggleListing() {
+    setListingError("");
+    setListingBusy(true);
+    try {
+      const { error: updateError } = await supabase.rpc("set_business_listing", { p_is_listed: !isListed });
+      if (updateError) { setListingError(updateError.message); return; }
+      await reload();
+    } catch (e) {
+      setListingError(e instanceof Error ? e.message : "Could not update listing visibility.");
+    } finally {
+      setListingBusy(false);
+    }
+  }
 
   return <>
     <div className="hello"><h2>{greeting}, {biz.name}.</h2><p className="muted">Here's how your business is performing on Liwa Pass.</p></div>
     {error ? <p role="alert" className="err">{error}</p> : null}
+    <section className="solid panel">
+      <div className="row between"><div><h3>Public business card</h3><p className="muted">{isListed ? "Your card is visible to visitors. Unlisting hides it from browsing; check-ins and rewards stay active." : "Your card is hidden from public browsing. Your partner dashboard remains active."}</p></div><Pill s={isListed ? "active" : "paused"} /></div>
+      {listingError ? <p role="alert" className="err">{listingError}</p> : null}
+      <button type="button" className={`pbtn ${isListed ? "ghost" : ""}`} onClick={() => void toggleListing()} disabled={listingBusy}>
+        {isListed ? <EyeOff size={16} /> : <Eye size={16} />}{listingBusy ? "Updating…" : isListed ? "Unlist business" : "Make listing public"}
+      </button>
+    </section>
     <div className="grid4">
       <Metric icon={LogIn} label="Total check-ins" value={successful.length} /><Metric icon={Sun} label="Today's check-ins" value={today} />
       <Metric icon={Coins} label="Points awarded" value={successful.reduce((sum, row) => sum + (row.points_awarded ?? 0), 0)} /><Metric icon={PackageCheck} label="Rewards redeemed" value={redemptions.filter((row) => row.status === "completed").length} />

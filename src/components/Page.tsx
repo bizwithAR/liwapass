@@ -8,6 +8,7 @@ import { SafeImage } from "@/components/ui/SafeImage";
 import { useConfig } from "@/config/store";
 import { typeLabel } from "@/lib/selectors";
 import type { Producer } from "@/config/types";
+import { SavedDiscoveryButton } from "@/components/SavedDiscoveryButton";
 
 export function Page({ title, children, footer = true }: { title?: string; children: ReactNode; footer?: boolean }) {
   usePageTitle(title);
@@ -36,6 +37,9 @@ export function ProducerCard({ producer }: { producer: Producer }) {
         <SafeImage src={producer.image} tone={producer.tone} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         <div className="absolute start-4 top-4">
           <DemoBadge />
+        </div>
+        <div className="absolute end-4 top-4 z-20">
+          <SavedDiscoveryButton type="destination" itemId={`producer:${producer.id}`} name={producer.name} />
         </div>
       </div>
       <div className="p-5">

@@ -4,6 +4,7 @@ import { BackLink, Page } from "@/components/Page";
 import { Button } from "@/components/ui/Button";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { businessLocation, refreshPublicBusinesses, usePublicBusinesses } from "@/lib/publicBusinesses";
+import { SavedDiscoveryButton } from "@/components/SavedDiscoveryButton";
 
 export default function PartnerBusinessDetail() {
   const { id } = useParams();
@@ -40,6 +41,7 @@ export default function PartnerBusinessDetail() {
           <div className="relative h-72 sm:h-80 lg:h-[28rem]">
             <SafeImage quiet src={business.cover_image_url || business.logo_url || undefined} alt={business.name} className="absolute inset-0 h-full w-full object-cover opacity-70" />
             <div className="absolute inset-0 bg-gradient-to-t from-primary via-primary/40 to-primary/5" />
+            <div className="absolute end-5 top-5 z-20"><SavedDiscoveryButton type="business" itemId={business.id} name={business.name} /></div>
             <div className="absolute inset-x-5 bottom-6 flex items-end gap-4 sm:inset-x-10 sm:bottom-10">
               <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4 border-white/25 bg-secondary shadow-lg sm:h-28 sm:w-28 sm:rounded-3xl"><SafeImage src={business.logo_url || undefined} alt={`${business.name} logo`} className="h-full w-full object-cover" /></div>
               <div className="min-w-0">

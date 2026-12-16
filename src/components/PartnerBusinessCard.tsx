@@ -2,6 +2,7 @@ import { ArrowUpRight, MapPin } from "lucide-react";
 import { Link } from "react-router-dom";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { businessLocation, type PublicBusiness } from "@/lib/publicBusinesses";
+import { SavedDiscoveryButton } from "@/components/SavedDiscoveryButton";
 
 export function PartnerBusinessCard({ business }: { business: PublicBusiness }) {
   const location = businessLocation(business);
@@ -10,6 +11,7 @@ export function PartnerBusinessCard({ business }: { business: PublicBusiness }) 
       <div className="relative h-56 overflow-hidden bg-secondary">
         <SafeImage src={business.cover_image_url || business.logo_url || undefined} alt={business.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         <span className="absolute start-4 top-4 rounded-full border border-white/30 bg-primary/90 px-3 py-1.5 text-xs font-bold text-primary-foreground shadow">Local business</span>
+        <div className="absolute end-4 top-4 z-20"><SavedDiscoveryButton type="business" itemId={business.id} name={business.name} /></div>
       </div>
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">

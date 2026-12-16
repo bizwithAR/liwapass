@@ -13,9 +13,11 @@ import Experiences from "@/pages/Experiences";
 import MapPage from "@/pages/Map";
 import Pass from "@/pages/Pass";
 import CheckIns from "@/pages/CheckIns";
+import SideQuests from "@/pages/SideQuests";
 import Profile from "@/pages/Profile";
 import About from "@/pages/About";
 import NotFound from "@/pages/NotFound";
+import { SavedDiscoveriesProvider } from "@/lib/savedDiscoveries";
 
 const Admin = lazy(() => import("@/pages/admin/AdminApp"));
 const Scan = lazy(() => import("@/pages/Scan"));
@@ -35,7 +37,7 @@ export default function App() {
         <Routes>
           <Route path="/admin/*" element={<Suspense fallback={<Splash />}><Admin /></Suspense>} />
           <Route path="/business/*" element={<Suspense fallback={<Splash />}><Business /></Suspense>} />
-          <Route element={<SiteLayout />}>
+          <Route element={<SavedDiscoveriesProvider><SiteLayout /></SavedDiscoveriesProvider>}>
             <Route index element={<Home />} />
             <Route path="producers" element={<Producers />} />
             <Route path="producers/:slug" element={<ProducerDetail />} />
@@ -48,6 +50,7 @@ export default function App() {
             <Route path="scan" element={<Suspense fallback={<Splash />}><Scan /></Suspense>} />
             <Route path="pass" element={<Pass />} />
             <Route path="check-ins" element={<CheckIns />} />
+            <Route path="side-quests" element={<SideQuests />} />
             <Route path="profile" element={<Profile />} />
             <Route path="about" element={<About />} />
             <Route path="*" element={<NotFound />} />
