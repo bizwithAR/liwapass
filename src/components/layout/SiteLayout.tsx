@@ -149,6 +149,7 @@ export function SiteFooter() {
           {site.contactEmail ? <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a> : null}
           <span>© {new Date().getFullYear()} {site.name}</span>
           {site.footerRight ? <span>{site.footerRight}</span> : null}
+          <Link to="/liwa-ai">Chat with Liwa AI</Link>
           <Link to="/business">Partner portal</Link>
           {site.showAdminLink ? <Link to="/admin">Admin</Link> : null}
         </div>

@@ -10,6 +10,12 @@ Vite + React + TypeScript visitor experience with a Supabase-backed configuratio
 4. The current project has email sign-up enabled and email confirmation required. Visitors can create an account or sign in from the existing Profile page after the schema is installed.
 5. To enable the admin editor, create/confirm the intended admin user in Supabase Auth, then set `is_admin: true` in that user's trusted `app_metadata` (for example, using the Supabase dashboard's server-side admin tools). Do not set this in user-editable metadata. Sign out and back in after changing the claim.
 
+## Liwa AI
+
+Liwa AI is available at `/liwa-ai` and is linked from the site footer. It requires an authenticated visitor account. Apply `supabase/liwa-ai.sql` to the current Supabase project to create the owner-scoped conversation and message tables; row-level security restricts each account to its own chats.
+
+Set `GROQ_API_KEY` and `GROQ_MODEL` in Vercel's server environment. The default model is `openai/gpt-oss-120b`. `GROQ_API_KEY` must remain server-only (never use a `VITE_` prefix). The deployed Vercel function at `/api/chat` verifies the visitor session and streams Groq Chat Completions; the function uses the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` to verify the session and read published Liwa Pass listings. For local serverless testing, run with Vercel's development server rather than Vite alone, because Vite does not serve `/api` functions.
+
 ## Partner portal (`/business`)
 
 The business portal is part of this app and shares its Supabase project, Vercel deployment, environment variables and login session. There is nothing separate to deploy or configure.

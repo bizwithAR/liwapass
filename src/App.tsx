@@ -17,6 +17,7 @@ import SideQuests from "@/pages/SideQuests";
 import Profile from "@/pages/Profile";
 import About from "@/pages/About";
 import NotFound from "@/pages/NotFound";
+import LiwaAI from "@/pages/LiwaAI";
 import { SavedDiscoveriesProvider } from "@/lib/savedDiscoveries";
 
 const Admin = lazy(() => import("@/pages/admin/AdminApp"));
@@ -37,6 +38,7 @@ export default function App() {
         <Routes>
           <Route path="/admin/*" element={<Suspense fallback={<Splash />}><Admin /></Suspense>} />
           <Route path="/business/*" element={<Suspense fallback={<Splash />}><Business /></Suspense>} />
+          <Route path="/liwa-ai" element={<LiwaAI />} />
           <Route element={<SavedDiscoveriesProvider><SiteLayout /></SavedDiscoveriesProvider>}>
             <Route index element={<Home />} />
             <Route path="producers" element={<Producers />} />
