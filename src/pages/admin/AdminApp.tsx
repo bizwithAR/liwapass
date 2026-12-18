@@ -70,16 +70,17 @@ function Login() {
           <>
             <label htmlFor="em" className="mb-1.5 mt-6 block text-sm font-semibold">Username</label>
             <input id="em" className="field" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label htmlFor="pw" className="mb-1.5 mt-4 block text-sm font-semibold">Password</label>
+            <input id="pw" className="field" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+            {error ? <p role="alert" className="mt-3 text-sm font-semibold text-accent2">{error}</p> : null}
+            <button type="submit" className="btn btn--primary mt-5 w-full" disabled={busy || !password || !email}>
+              {busy ? <Loader2 className="animate-spin" /> : null} Sign in
+            </button>
           </>
-        ) : null}
-        <label htmlFor="pw" className="mb-1.5 mt-4 block text-sm font-semibold">Password</label>
-        <input id="pw" className="field" type="password" autoComplete="current-password" autoFocus={!cloud} value={password} onChange={(e) => setPassword(e.target.value)} />
-        {error ? <p role="alert" className="mt-3 text-sm font-semibold text-accent2">{error}</p> : null}
-        <button type="submit" className="btn btn--primary mt-5 w-full" disabled={busy || !password || (cloud && !email)}>
-          {busy ? <Loader2 className="animate-spin" /> : null} Sign in
-        </button>
+        ) : (
+          <p role="status" className="mt-6 rounded-[var(--radius-2)] bg-secondary px-3 py-3 text-sm text-muted-foreground">Admin sign-in is disabled until this deployment is connected to Supabase Auth.</p>
+        )}
         <Link to="/" className="mt-5 block text-center text-xs font-semibold text-muted-foreground hover:text-primary">Back to site</Link>
-        {!cloud ? <p className="mt-6 rounded-[var(--radius-2)] bg-secondary px-3 py-2 text-center text-xs text-muted-foreground">First time? The starting password is <code className="font-bold">admin123</code>. You'll be asked to change it.</p> : null}
       </form>
     </div>
   );

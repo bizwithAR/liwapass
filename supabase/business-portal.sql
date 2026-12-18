@@ -382,9 +382,9 @@ begin
       and ci.checked_in_at > now() - make_interval(days => v_window_days)
   ) then raise exception 'Already checked in during the eligibility window.' using errcode = '23505'; end if;
 
-  insert into public.check_ins (user_id, location_id, business_id)
+  insert into public.check_ins as ci (user_id, location_id, business_id)
   values (v_user_id, v_location, v_business_id)
-  returning id, checked_in_at into v_check_in_id, v_checked_in_at;
+  returning ci.id, ci.checked_in_at into v_check_in_id, v_checked_in_at;
   insert into public.points_transactions (user_id, points, reason, check_in_id)
   values (v_user_id, v_points, 'check_in', v_check_in_id);
   return query select v_check_in_id, v_points, v_checked_in_at;
