@@ -4,6 +4,7 @@ import { Plus, Printer } from "lucide-react";
 import { useConfigStore } from "@/config/store";
 import { Card, Grid, ItemShell, Notice, NumberField, PageTitle, TextField } from "@/components/admin/fields";
 import { qrPayloadFor } from "@/lib/checkins";
+import { getJudgeDemoQrPayload } from "@/lib/demoCheckIn";
 import { moveItem, uid } from "@/lib/utils";
 
 function QrTile({ name, location, payload }: { name: string; location: string; payload: string }) {
@@ -21,6 +22,21 @@ function QrTile({ name, location, payload }: { name: string; location: string; p
       <a download={`qr-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`} href={src} className="no-print mt-2 inline-block text-xs font-bold underline">Download PNG</a>
     </figure>
   );
+}
+
+function JudgeDemoQrTile() {
+  const [payload, setPayload] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    void getJudgeDemoQrPayload()
+      .then((code) => { if (active) setPayload(code); })
+      .catch((err: unknown) => { if (active) setError(err instanceof Error ? err.message : "Could not load the judge demo QR."); });
+    return () => { active = false; };
+  }, []);
+  if (error) return <Notice tone="warn">{error}</Notice>;
+  if (!payload) return <p className="text-sm text-muted-foreground">Loading the protected demo QR…</p>;
+  return <QrTile name="Liwa Pass Judge Demo Producer" location="Demo location · +10 Liwa Points once per account" payload={payload} />;
 }
 
 export default function Points() {
@@ -49,6 +65,13 @@ export default function Points() {
                 <NumberField label="Points needed" min={1} value={r.points} onChange={(v) => update((d) => { d.rewards[i]!.points = v; })} />
               </ItemShell>
             ))}
+          </div>
+        </Card>
+
+        <Card title="Judge demo QR" description="A dedicated demonstration code. No real producer or partner business is used.">
+          <div className="grid gap-5 sm:grid-cols-[1fr_auto] sm:items-center">
+            <p className="max-w-lg text-sm leading-6 text-muted-foreground">Display this code on one screen, then open the Liwa Pass scanner on another device. A signed-in visitor can record the demo check-in and receive exactly 10 Liwa Points once per account.</p>
+            <JudgeDemoQrTile />
           </div>
         </Card>
 

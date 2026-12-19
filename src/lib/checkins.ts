@@ -10,6 +10,7 @@ export type CheckIn = {
   location: string;
   checkedInAt: string;
   points: number;
+  isDemo?: boolean;
 };
 
 export const qrPayloadFor = (producer: Pick<Producer, "id">) => `${PREFIX}:${producer.id}:V1`;

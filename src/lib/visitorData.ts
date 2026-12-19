@@ -1,11 +1,12 @@
 import type { Reward, SiteConfig } from "@/config/types";
 import type { CheckIn } from "./checkins";
+import { JUDGE_DEMO_LOCATION, JUDGE_DEMO_LOCATION_ID, JUDGE_DEMO_PRODUCER_NAME } from "./demoCheckIn";
 import { getSupabase } from "./supabase";
 
 export type PointsActivity = {
   id: string;
   points: number;
-  reason: "check_in" | "reward_redemption";
+  reason: "check_in" | "reward_redemption" | "demo_award";
   createdAt: string;
   description: string;
 };
@@ -44,12 +45,14 @@ export async function loadPassData(userId: string, config: SiteConfig): Promise<
   }));
   const transactions = (transactionResult.data ?? []).map((row) => {
     let description: string;
-    if (row.reason === "check_in") {
+    if (row.reason === "check_in" || row.reason === "demo_award") {
       if (row.check_in_id) checkInPoints.set(row.check_in_id, row.points);
       const checkIn = row.check_in_id ? checkInById.get(row.check_in_id) : undefined;
       const producer = checkIn ? locations.get(checkIn.location_id) : undefined;
       const partner = checkIn ? partners.get(partnerIdFor(checkIn)) : undefined;
-      description = producer ? `Check-in · ${producer.name}` : partner ? `Check-in · ${partner.name}` : "Check-in";
+      description = row.reason === "demo_award"
+        ? `Demo check-in · ${JUDGE_DEMO_PRODUCER_NAME}`
+        : producer ? `Check-in · ${producer.name}` : partner ? `Check-in · ${partner.name}` : "Check-in";
     } else {
       description = row.redemption_id ? redemptionNames.get(row.redemption_id) ?? "Reward redemption" : "Reward redemption";
     }
@@ -62,6 +65,18 @@ export async function loadPassData(userId: string, config: SiteConfig): Promise<
     };
   });
   const checkIns = checkInRows.flatMap((row) => {
+    if (row.location_id === JUDGE_DEMO_LOCATION_ID) {
+      return [{
+        id: row.id,
+        producerId: JUDGE_DEMO_LOCATION_ID,
+        producerSlug: "",
+        producerName: JUDGE_DEMO_PRODUCER_NAME,
+        location: JUDGE_DEMO_LOCATION,
+        checkedInAt: row.checked_in_at,
+        points: checkInPoints.get(row.id) ?? 0,
+        isDemo: true,
+      } satisfies CheckIn];
+    }
     const producer = locations.get(row.location_id);
     if (!producer) {
       const businessId = partnerIdFor(row);

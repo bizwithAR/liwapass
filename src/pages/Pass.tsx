@@ -133,7 +133,7 @@ export default function Pass() {
 
           <section className="pass-log" aria-labelledby="log-title">
             <div className="pass-section-heading"><div><p className="pass-kicker">PERSONAL RECORD</p><h2 id="log-title">Points history.</h2></div><Button to="/check-ins" variant="ghost" size="sm">All history <ChevronRight className="rtl:rotate-180" /></Button></div>
-            {transactions.length ? <ol className="pass-log__list">{transactions.slice(0, 12).map((item) => <li key={item.id}><span className="pass-log__stamp">{item.reason === "check_in" ? <QrCode /> : <Gift />}</span><div><strong>{item.description}</strong><small>{formatDate(item.createdAt)}</small></div><b>{item.points > 0 ? "+" : ""}{item.points}</b></li>)}</ol> : <div className="card-surface pass-empty"><History className="h-6 w-6 text-accent" /><p>{user ? "No point transactions yet." : "Sign in to view account points history."}</p>{!user ? <Button to="/profile">Open Profile</Button> : <Button to="/scan">Open scanner</Button>}</div>}
+            {transactions.length ? <ol className="pass-log__list">{transactions.slice(0, 12).map((item) => <li key={item.id}><span className="pass-log__stamp">{item.reason === "reward_redemption" ? <Gift /> : <QrCode />}</span><div><strong>{item.description}</strong><small>{formatDate(item.createdAt)}</small></div><b>{item.points > 0 ? "+" : ""}{item.points}</b></li>)}</ol> : <div className="card-surface pass-empty"><History className="h-6 w-6 text-accent" /><p>{user ? "No point transactions yet." : "Sign in to view account points history."}</p>{!user ? <Button to="/profile">Open Profile</Button> : <Button to="/scan">Open scanner</Button>}</div>}
           </section>
         </div>
       </section>

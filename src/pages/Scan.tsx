@@ -7,13 +7,14 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/bits";
 import { useConfig } from "@/config/store";
 import { findProducerByPayload } from "@/lib/checkins";
+import { getJudgeDemoScanPayload, isJudgeDemoQrPayload, JUDGE_DEMO_LOCATION, JUDGE_DEMO_LOCATION_ID, JUDGE_DEMO_PRODUCER_NAME, recordJudgeDemoCheckIn } from "@/lib/demoCheckIn";
 import { notifyIsland } from "@/lib/islandBus";
 import { usePublishedProducers } from "@/lib/selectors";
 import { useVisitorAuth } from "@/lib/visitorAuth";
 import { loadPassData, lookupBusinessByToken, recordBusinessCheckIn, recordSecureCheckIn } from "@/lib/visitorData";
 
 /** What the visitor is about to check in to: a site producer, or a partner business from the /business portal. */
-type Target = { id: string; name: string; location: string; slug: string; businessToken?: string };
+type Target = { id: string; name: string; location: string; slug: string; businessToken?: string; demoQrPayload?: string };
 
 /** Partner QR codes hold a link like https://…/scan?code=<token> (a bare token is accepted too). */
 function extractBusinessToken(payload: string): string | null {
@@ -36,10 +37,11 @@ export default function Scan() {
   const [selected, setSelected] = useState<Target | null>(null);
   const [params, setParams] = useSearchParams();
   const initialCode = useRef<string | null>(params.get("code"));
-  const [reason, setReason] = useState<"invalid" | "duplicate" | "auth" | "error" | null>(null);
-  const [total, setTotal] = useState(0);
+  const [reason, setReason] = useState<"invalid" | "duplicate" | "demoClaimed" | "auth" | "error" | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
   const [awardedPoints, setAwardedPoints] = useState(0);
   const [errorText, setErrorText] = useState("");
+  const [demoStarting, setDemoStarting] = useState(false);
   const { user } = useVisitorAuth();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -59,6 +61,13 @@ export default function Scan() {
   const handlePayload = useCallback(
     async (payload: string) => {
       stopCamera();
+      const demoPayload = payload.trim();
+      if (isJudgeDemoQrPayload(demoPayload)) {
+        setSelected({ id: JUDGE_DEMO_LOCATION_ID, name: JUDGE_DEMO_PRODUCER_NAME, location: JUDGE_DEMO_LOCATION, slug: "", demoQrPayload: demoPayload });
+        setReason(null);
+        setState("verify");
+        return;
+      }
       const p = findProducerByPayload(payload, producers);
       if (p) {
         setSelected({ id: p.id, name: p.name, location: p.location, slug: p.slug });
@@ -164,6 +173,24 @@ export default function Scan() {
       return;
     }
     try {
+      if (selected.demoQrPayload) {
+        const result = await recordJudgeDemoCheckIn(selected.demoQrPayload);
+        if (result.alreadyClaimed) {
+          setReason("demoClaimed");
+          setState("failure");
+          return;
+        }
+        setAwardedPoints(result.points);
+        setState("success");
+        notifyIsland({ title: `+${result.points} Liwa Points`, text: selected.name, icon: "sparkles" });
+        try {
+          const pass = await loadPassData(user.id, config);
+          setTotal(pass.total);
+        } catch {
+          setErrorText("Check-in recorded. Open My Liwa Pass to refresh your current balance.");
+        }
+        return;
+      }
       const result = selected.businessToken ? await recordBusinessCheckIn(selected.businessToken) : await recordSecureCheckIn(selected.id);
       const pass = await loadPassData(user.id, config);
       setTotal(pass.total);
@@ -178,10 +205,35 @@ export default function Scan() {
     }
   }
 
+  async function startJudgeDemo() {
+    if (demoStarting) return;
+    if (!user) {
+      setReason("auth");
+      setState("failure");
+      return;
+    }
+    setDemoStarting(true);
+    setErrorText("");
+    try {
+      const payload = await getJudgeDemoScanPayload();
+      setSelected({ id: JUDGE_DEMO_LOCATION_ID, name: JUDGE_DEMO_PRODUCER_NAME, location: JUDGE_DEMO_LOCATION, slug: "", demoQrPayload: payload });
+      setReason(null);
+      setState("verify");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not start the judge demo.";
+      setErrorText(message);
+      setReason(/already .*claimed/i.test(message) ? "demoClaimed" : "error");
+      setState("failure");
+    } finally {
+      setDemoStarting(false);
+    }
+  }
+
   function reset() {
     stopCamera();
     setSelected(null);
     setReason(null);
+    setErrorText("");
     setState("ready");
   }
 
@@ -195,12 +247,13 @@ export default function Scan() {
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-success text-success-foreground shadow-lg"><Check className="h-10 w-10" strokeWidth={2.5} /></div>
             <p className="mt-7 text-xs font-bold text-success">Check-in recorded</p>
             <h1 className="mt-2 text-4xl font-semibold tracking-[-0.04em] text-primary sm:text-5xl">Check-in successful!</h1>
-            <p className="mt-4 text-base leading-7 text-muted-foreground">Your visit to <strong className="text-primary">{selected.name}</strong> in {selected.location} has been added to your history.</p>
+            <p className="mt-4 text-base leading-7 text-muted-foreground">Your {selected.demoQrPayload ? "demo visit" : "visit"} to <strong className="text-primary">{selected.name}</strong> in {selected.location} has been added to your history.</p>
             <div className="mx-auto mt-8 max-w-sm rounded-[var(--radius-4)] border border-accent/40 bg-highlight p-6 text-highlight-foreground shadow-[var(--shadow-card)]">
-              <p className="text-xs font-bold text-accent2">Points earned</p>
+              <p className="text-xs font-bold text-accent2">{selected.demoQrPayload ? "Liwa Points earned" : "Points earned"}</p>
               <p className="mt-2 text-5xl font-semibold tracking-[-0.06em]">+{awardedPoints}</p>
-              <div className="mt-5 border-t border-accent/30 pt-4 text-sm opacity-85">New total <strong>{total} points</strong></div>
+              <div className="mt-5 border-t border-accent/30 pt-4 text-sm opacity-85">{total === null ? "Open My Liwa Pass to see your refreshed balance" : <>New total <strong>{total} points</strong></>}</div>
             </div>
+            {errorText ? <p className="mx-auto mt-3 max-w-sm text-xs text-muted-foreground" role="status">{errorText}</p> : null}
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               {selected.slug ? <Button to={`/producers/${selected.slug}`}>View producer profile <ArrowRight className="rtl:rotate-180" /></Button> : null}
               <Button to="/pass" variant={selected.slug ? "outline" : undefined}>Open my pass</Button>
@@ -209,26 +262,29 @@ export default function Scan() {
         ) : state === "verify" && selected ? (
           <div className="text-center">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-secondary"><MapPin className="h-7 w-7 text-accent" /></div>
-            <p className="eyebrow mt-6">QR code recognised</p>
+            <p className="eyebrow mt-6">{selected.demoQrPayload ? "Judge demo check-in" : "QR code recognised"}</p>
             <h1 className="mt-2 text-4xl font-semibold tracking-[-0.04em] text-primary">Check in at {selected.name}?</h1>
             <div className="card-surface mx-auto mt-8 max-w-md p-5 text-start">
               <p className="text-lg font-semibold text-primary">{selected.name}</p>
               <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground"><MapPin className="h-4 w-4 text-accent" />{selected.location}</p>
-              <div className="mt-5 flex items-center gap-2 border-t border-border pt-4 text-xs font-bold text-success"><Clock3 className="h-4 w-4" />Eligible for +{config.points.checkInPoints} points</div>
+              <div className="mt-5 flex items-center gap-2 border-t border-border pt-4 text-xs font-bold text-success"><Clock3 className="h-4 w-4" />Eligible for +{selected.demoQrPayload ? 10 : config.points.checkInPoints} points</div>
+              {selected.demoQrPayload ? <p className="mt-3 text-xs leading-5 text-muted-foreground">Judge demonstration only. Each signed-in account may claim these 10 points once.</p> : null}
             </div>
             <div className="mx-auto mt-7 grid max-w-md gap-3 sm:grid-cols-2">
-              <Button size="lg" onClick={confirm}><Check /> Confirm check-in</Button>
+              <Button size="lg" onClick={confirm}><Check /> {selected.demoQrPayload ? "Record Scan" : "Confirm check-in"}</Button>
               <Button size="lg" variant="outline" onClick={reset}>Cancel</Button>
             </div>
           </div>
         ) : state === "failure" ? (
           <div className="text-center">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-accent2/15 text-accent2"><AlertCircle className="h-10 w-10" /></div>
-            <h1 className="mt-7 text-4xl font-semibold tracking-[-0.04em] text-primary">{reason === "duplicate" ? "Already checked in" : reason === "auth" ? "Sign in to save your check-in" : reason === "error" ? "Check-in could not be recorded" : "QR code not recognised"}</h1>
+            <h1 className="mt-7 text-4xl font-semibold tracking-[-0.04em] text-primary">{reason === "duplicate" ? "Already checked in" : reason === "demoClaimed" ? "Demo points already claimed" : reason === "auth" ? "Sign in to save your check-in" : reason === "error" ? "Check-in could not be recorded" : "QR code not recognised"}</h1>
             <p className="mx-auto mt-4 max-w-md text-base leading-7 text-muted-foreground">
               {reason === "duplicate"
                 ? `You already checked in here in the last ${config.points.windowDays} days. You can visit again after that.`
-                : reason === "auth"
+                : reason === "demoClaimed"
+                  ? "This account has already used its one-time judge demo. No additional points were added."
+                  : reason === "auth"
                   ? "Sign in from your Profile before confirming a check-in. No points have been awarded."
                   : reason === "error" ? errorText : "This code is not a Liwa Pass producer code. Try another code."}
             </p>
@@ -263,9 +319,13 @@ export default function Scan() {
             </div>
 
             <div className="mt-5 grid gap-3">
-              <Button size="lg" onClick={startCamera} disabled={state === "requesting" || state === "camera"}>
+              <Button size="lg" onClick={startCamera} disabled={demoStarting || state === "requesting" || state === "camera"}>
                 <Camera /> {state === "camera" ? "Camera ready" : "Enable camera"}
               </Button>
+              <Button size="lg" variant="outline" onClick={() => { void startJudgeDemo(); }} disabled={demoStarting || state === "requesting" || state === "camera"}>
+                <Sparkles /> {demoStarting ? "Preparing judge demo…" : "Try Judge Demo · +10 Liwa Points"}
+              </Button>
+              <p className="text-center text-xs text-muted-foreground">Skip the camera and open the demonstration check-in. One claim per account.</p>
             </div>
 
             {state === "unavailable" ? (
