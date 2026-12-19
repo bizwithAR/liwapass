@@ -38,6 +38,8 @@
 .liwa-ai__top-new { display: inline-flex; min-height: 2.35rem; align-items: center; gap: .4rem; border: 1px solid var(--input); border-radius: 999px; background: transparent; padding: .4rem .8rem; color: var(--primary); font-size: .74rem; font-weight: 750; }
 .liwa-ai__top-new:hover { background: var(--secondary); }
 .liwa-ai__top-new svg { width: .9rem; height: .9rem; }
+.liwa-ai__active-guide { display: inline-flex; min-height: 2.25rem; align-items: center; gap: .4rem; border: 1px solid color-mix(in srgb, var(--accent) 38%, var(--border)); border-radius: 999px; background: var(--secondary); padding: .35rem .72rem; color: var(--primary); font-size: .72rem; font-weight: 800; text-decoration: none; }
+.liwa-ai__active-guide svg { width: .9rem; height: .9rem; color: var(--accent2); }
 .liwa-ai__mobile-menu, .liwa-ai__mobile-title, .liwa-ai__mobile-close { display: none; }
 .liwa-ai__messages { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: clamp(1.25rem, 3.8vh, 2.7rem) clamp(1rem, 4vw, 3.25rem); }
 .liwa-ai__welcome { display: flex; width: min(100%, 43rem); min-height: 100%; flex-direction: column; justify-content: center; margin: 0 auto; padding: 1rem 0 2rem; }
@@ -60,8 +62,28 @@
 .liwa-ai__message--assistant .liwa-ai__message-body { max-width: calc(100% - 3rem); flex: 1; }
 .liwa-ai__message--user .liwa-ai__message-body { border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border)); border-radius: 1.15rem 1.15rem .3rem 1.15rem; background: var(--secondary); padding: .72rem .95rem; }
 .liwa-ai__message-label { display: block; margin: .05rem 0 .35rem; color: var(--primary); font-size: .73rem; font-weight: 800; }
-.liwa-ai__message p { margin: 0; color: var(--foreground); font-size: .87rem; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
-.liwa-ai__message--assistant .liwa-ai__message-body > p { padding: .1rem 0; }
+.liwa-ai__message--user .liwa-ai__message-body > p { margin: 0; color: var(--foreground); font-size: .87rem; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.liwa-ai__markdown { min-width: 0; color: var(--foreground); font-size: .87rem; line-height: 1.75; overflow-wrap: anywhere; }
+.liwa-ai__markdown > :first-child { margin-top: 0; }
+.liwa-ai__markdown > :last-child { margin-bottom: 0; }
+.liwa-ai__markdown p { margin: .65rem 0; color: var(--foreground); line-height: 1.75; }
+.liwa-ai__markdown h1, .liwa-ai__markdown h2, .liwa-ai__markdown h3 { margin: 1.05rem 0 .45rem; color: var(--primary); font-family: var(--font-family-serif); font-weight: 650; letter-spacing: -.02em; line-height: 1.25; }
+.liwa-ai__markdown h1 { font-size: 1.35rem; }
+.liwa-ai__markdown h2 { font-size: 1.16rem; }
+.liwa-ai__markdown h3 { font-size: 1rem; }
+.liwa-ai__markdown ul, .liwa-ai__markdown ol { margin: .55rem 0 .8rem; padding-inline-start: 1.45rem; }
+.liwa-ai__markdown li { padding-inline-start: .15rem; }
+.liwa-ai__markdown li + li { margin-top: .28rem; }
+.liwa-ai__markdown blockquote { margin: .75rem 0; border-inline-start: 2px solid color-mix(in srgb, var(--accent) 75%, transparent); padding-inline-start: .8rem; color: var(--muted-foreground); }
+.liwa-ai__markdown a { color: var(--accent2); font-weight: 700; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent2) 40%, transparent); text-underline-offset: .18em; }
+.liwa-ai__markdown a:hover { text-decoration-color: currentColor; }
+.liwa-ai__markdown pre { max-width: 100%; overflow-x: auto; margin: .7rem 0; border: 1px solid var(--border); border-radius: .7rem; background: var(--muted); padding: .8rem .9rem; color: var(--foreground); font-size: .78rem; line-height: 1.55; }
+.liwa-ai__markdown :not(pre) > code { border-radius: .3rem; background: var(--muted); padding: .12rem .32rem; font-size: .83em; }
+.liwa-ai__markdown pre code { background: transparent; padding: 0; font-size: inherit; }
+.liwa-ai__markdown table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-size: .8rem; }
+.liwa-ai__markdown th, .liwa-ai__markdown td { border: 1px solid var(--border); padding: .35rem .55rem; text-align: start; }
+.liwa-ai__markdown th { background: var(--muted); color: var(--primary); }
+.liwa-ai__markdown hr { margin: 1rem 0; border: 0; border-top: 1px solid var(--border); }
 .liwa-ai__typing { display: inline-flex; align-items: center; gap: .22rem; min-height: 1.25rem; }
 .liwa-ai__typing i { width: .34rem; height: .34rem; border-radius: 50%; background: var(--accent); animation: liwa-ai-pulse 1s ease-in-out infinite; }
 .liwa-ai__typing i:nth-child(2) { animation-delay: .14s; }
@@ -122,11 +144,13 @@
   .liwa-ai__message-body { max-width: 90%; }
   .liwa-ai__message--assistant .liwa-ai__message-body { max-width: calc(100% - 2.55rem); }
   .liwa-ai__assistant-avatar { width: 1.85rem; height: 1.85rem; }
-  .liwa-ai__message p { font-size: .83rem; }
+  .liwa-ai__message--user .liwa-ai__message-body > p, .liwa-ai__markdown { font-size: .83rem; }
 }
 
 @media (max-width: 380px) {
   .liwa-ai__welcome h1 { font-size: 2rem; }
   .liwa-ai__welcome-copy { font-size: .78rem; }
   .liwa-ai__messages { padding-inline: .8rem; }
+  .liwa-ai__active-guide { padding-inline: .58rem; }
+  .liwa-ai__active-guide span { display: none; }
 }

@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import { AppearanceAttributes, SmoothScroll, ThemeProvider } from "@/components/Runtime";
 import SiteLayout from "@/components/layout/SiteLayout";
+import AiCompanion from "@/components/layout/AiCompanion";
 import { useConfigStore } from "@/config/store";
 import Home from "@/pages/Home";
 import Producers from "@/pages/Producers";
@@ -17,12 +18,12 @@ import SideQuests from "@/pages/SideQuests";
 import Profile from "@/pages/Profile";
 import About from "@/pages/About";
 import NotFound from "@/pages/NotFound";
-import LiwaAI from "@/pages/LiwaAI";
 import { SavedDiscoveriesProvider } from "@/lib/savedDiscoveries";
 
 const Admin = lazy(() => import("@/pages/admin/AdminApp"));
 const Scan = lazy(() => import("@/pages/Scan"));
 const Business = lazy(() => import("@/business/BusinessApp"));
+const LiwaAI = lazy(() => import("@/pages/LiwaAI"));
 
 function Splash() {
   return <div className="min-h-screen" style={{ background: "var(--background)" }} aria-busy="true" />;
@@ -38,7 +39,7 @@ export default function App() {
         <Routes>
           <Route path="/admin/*" element={<Suspense fallback={<Splash />}><Admin /></Suspense>} />
           <Route path="/business/*" element={<Suspense fallback={<Splash />}><Business /></Suspense>} />
-          <Route path="/liwa-ai" element={<LiwaAI />} />
+          <Route path="/liwa-ai" element={<Suspense fallback={<Splash />}><LiwaAI /></Suspense>} />
           <Route element={<SavedDiscoveriesProvider><SiteLayout /></SavedDiscoveriesProvider>}>
             <Route index element={<Home />} />
             <Route path="producers" element={<Producers />} />
@@ -58,6 +59,7 @@ export default function App() {
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
+        <AiCompanion />
       </SmoothScroll>
     </ThemeProvider>
   );

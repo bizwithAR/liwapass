@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Bot, Compass, LoaderCircle, Menu, MessageSquare, Plus, Send, Sparkles, Trash2, X } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import rehypeSanitize from "rehype-sanitize";
+import remarkBreaks from "remark-breaks";
+import remarkGfm from "remark-gfm";
 import { getSupabase } from "@/lib/supabase";
 import { useVisitorAuth } from "@/lib/visitorAuth";
 import "./liwa-ai.css";
@@ -175,6 +179,24 @@ export default function LiwaAI() {
       let buffer = "";
       let assistantText = "";
       let finished = false;
+      const consumeLine = (line: string) => {
+        if (!line.startsWith("data:")) return;
+        const payload = line.slice(5).trim();
+        if (!payload) return;
+        if (payload === "[DONE]") { finished = true; return; }
+        try {
+          const event = JSON.parse(payload);
+          const delta = event.choices?.[0]?.delta?.content;
+          if (typeof delta === "string" && delta) {
+            assistantText += delta;
+            setMessages((current) => current.map((message) => message.id === placeholderId ? { ...message, content: assistantText } : message));
+          }
+          if (event.error) throw new Error("Groq reported a streaming error.");
+        } catch (parseError) {
+          if (parseError instanceof SyntaxError) return;
+          throw parseError;
+        }
+      };
       while (!finished) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -182,23 +204,12 @@ export default function LiwaAI() {
         const lines = buffer.split(/\r?\n/);
         buffer = lines.pop() ?? "";
         for (const line of lines) {
-          if (!line.startsWith("data:")) continue;
-          const payload = line.slice(5).trim();
-          if (payload === "[DONE]") { finished = true; break; }
-          try {
-            const event = JSON.parse(payload);
-            const delta = event.choices?.[0]?.delta?.content;
-            if (typeof delta === "string" && delta) {
-              assistantText += delta;
-              setMessages((current) => current.map((message) => message.id === placeholderId ? { ...message, content: assistantText } : message));
-            }
-            if (event.error) throw new Error("Groq reported a streaming error.");
-          } catch (parseError) {
-            if (parseError instanceof SyntaxError) continue;
-            throw parseError;
-          }
+          consumeLine(line);
+          if (finished) break;
         }
       }
+      buffer += decoder.decode();
+      if (buffer.trim()) consumeLine(buffer);
       if (!assistantText.trim()) throw new Error("Liwa AI returned an empty response. Please try again.");
       completedText = assistantText;
 
@@ -283,6 +294,7 @@ export default function LiwaAI() {
         <header className="liwa-ai__topbar">
           <button type="button" className="liwa-ai__icon-button liwa-ai__mobile-menu" aria-label="Open conversation history" onClick={() => setMobileOpen(true)}><Menu /></button>
           <div className="liwa-ai__mobile-title"><span className="liwa-ai__brand-mark"><Compass /></span><span>Liwa AI</span></div>
+          <Link to="/liwa-ai" className="liwa-ai__active-guide" aria-current="page" aria-label="AI Guide, current page"><Sparkles /><span>AI Guide</span></Link>
           <button type="button" className="liwa-ai__top-new" onClick={startNewChat} disabled={sending}><Plus /><span>New chat</span></button>
         </header>
 
@@ -304,7 +316,11 @@ export default function LiwaAI() {
                   {message.role === "assistant" ? <span className="liwa-ai__assistant-avatar"><Bot /></span> : null}
                   <div className="liwa-ai__message-body">
                     {message.role === "assistant" ? <span className="liwa-ai__message-label">Liwa AI</span> : null}
-                    <p>{message.content || (sending ? <span className="liwa-ai__typing"><i /><i /><i /></span> : "")}</p>
+                    {message.role === "assistant" ? (
+                      <div className="liwa-ai__markdown">
+                        {message.content ? <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]} rehypePlugins={[rehypeSanitize]} components={{ a: ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> }}>{message.content}</ReactMarkdown> : sending ? <span className="liwa-ai__typing" aria-label="Liwa AI is typing"><i /><i /><i /></span> : null}
+                      </div>
+                    ) : <p>{message.content}</p>}
                   </div>
                 </article>
               ))}

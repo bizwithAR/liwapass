@@ -40,6 +40,13 @@ async function fetchPublishedFile(): Promise<SiteConfig | null> {
 
 export function normalizeConfig(input: unknown): SiteConfig {
   const merged = deepMerge(DEFAULT_CONFIG, input);
+  const aiGuide = DEFAULT_CONFIG.navigation.find((item) => item.id === "nav-ai-guide");
+  if (aiGuide) {
+    const navigation = merged.navigation.filter((item) => item.id !== aiGuide.id && item.path !== aiGuide.path);
+    const mapIndex = navigation.findIndex((item) => item.path === "/map");
+    navigation.splice(mapIndex < 0 ? navigation.length : mapIndex, 0, { ...aiGuide });
+    merged.navigation = navigation;
+  }
   // Arrays of records: make sure every record has the fields the UI expects.
   merged.producers = merged.producers.map((p) => ({
     ...p,

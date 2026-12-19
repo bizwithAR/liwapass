@@ -56,6 +56,7 @@ export const DEFAULT_CONFIG: SiteConfig = {
     { id: "nav-producers", label: "Producers", path: "/producers", icon: "store", enabled: true, island: false, header: true },
     { id: "nav-experiences", label: "Experiences", path: "/experiences", icon: "mountain", enabled: true, island: false, header: true },
     { id: "nav-side-quests", label: "Side Quests", path: "/side-quests", icon: "sparkles", enabled: true, island: false, header: true },
+    { id: "nav-ai-guide", label: "AI Guide", path: "/liwa-ai", icon: "sparkles", enabled: true, island: true, header: true },
     { id: "nav-map", label: "Map", path: "/map", icon: "map", enabled: true, island: true, header: false },
     { id: "nav-scan", label: "Scan", path: "/scan", icon: "qr", enabled: true, island: true, header: true },
     { id: "nav-pass", label: "My Pass", path: "/pass", icon: "ticket", enabled: true, island: true, header: false },

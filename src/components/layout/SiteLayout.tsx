@@ -108,7 +108,7 @@ export function SiteHeader() {
                   current ? "bg-secondary text-primary" : "text-muted-foreground hover:bg-secondary hover:text-primary",
                 )}
               >
-                {l.label}
+                {l.path === "/liwa-ai" ? <span className="inline-flex items-center gap-1.5"><Icon name="sparkles" className="h-3.5 w-3.5" />{l.label}</span> : l.label}
               </Link>
             );
           })}
